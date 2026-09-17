@@ -1,0 +1,28 @@
+# Caddy terminates TLS and renews certificates on its own: it requests them on
+# first start and refreshes each one at roughly two thirds of its lifetime,
+# retrying with backoff. There is no cron job and no reload hook to forget.
+{
+	email kostyachurakov@gmail.com
+}
+
+bullethero.space {
+	# Already-compressed responses pass through untouched; this only covers what
+	# nginx has no .gz sibling for.
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# lb_try_duration holds a request while the site container is being replaced
+	# during a deploy, instead of answering 502 for that second.
+	reverse_proxy site:80 {
+		lb_try_duration 5s
+	}
+}
+
+www.bullethero.space {
+	redir https://bullethero.space{uri} permanent
+}

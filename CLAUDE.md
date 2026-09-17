@@ -147,6 +147,7 @@ for an already-installed dependency needs no ask.
 folder is a valid Obsidian vault: open `content/` as the vault root and links resolve the same way
 there and on the site.
 
+- Tags are plain `snake_case` words — no leading `#`, neither in frontmatter nor on screen.
 - Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags` and
   `order`. Nothing else is read.
 - `[[wiki-links]]` resolve to a **language-less** path (`/notes/welcome`); the reader's language is

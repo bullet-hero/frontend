@@ -11,6 +11,12 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY . .
+
+# The prerenderer bakes absolute URLs (canonical, og:url, sitemap) into the
+# generated HTML, so the origin is fixed at build time: one image belongs to one
+# domain. A staging domain needs its own build, not a runtime variable.
+ARG SITE_ORIGIN=https://bullethero.space
+ENV SITE_ORIGIN=$SITE_ORIGIN
 RUN pnpm build
 
 FROM nginx:1.29-alpine

@@ -15,14 +15,10 @@ export function HomePage() {
   return (
     <div className="space-y-12">
       <section className="space-y-6">
-        <img
-          src={logo}
-          alt=""
-          width={128}
-          height={128}
-          className="size-24 rounded-panel sm:size-32"
-        />
-        <h1 className="text-3xl font-bold text-fg-3 sm:text-4xl">Bullet Hero</h1>
+        <div className="flex items-center gap-4 sm:gap-6">
+          <img src={logo} alt="" width={128} height={128} className="size-16 shrink-0 sm:size-24" />
+          <h1 className="text-3xl font-bold text-fg-3 sm:text-4xl">Bullet Hero</h1>
+        </div>
         <p className="max-w-[60ch] text-lg">{t.home.tagline}</p>
         <div className="flex flex-wrap gap-gutter">
           <Link

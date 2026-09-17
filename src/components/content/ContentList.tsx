@@ -28,7 +28,7 @@ function EntryCard({ entry, showDate }: { entry: ContentEntry; showDate: boolean
         {entry.tags.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1">
             {entry.tags.map((tag) => (
-              <Chip key={tag}>#{tag}</Chip>
+              <Chip key={tag}>{tag}</Chip>
             ))}
           </div>
         ) : null}
