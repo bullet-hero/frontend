@@ -56,9 +56,27 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Secrets are read through env rather than interpolated into the script:
+      # an unset secret then fails the guard below by name, instead of expanding
+      # to an empty string and handing ssh a destination of "@".
       - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SITE_TAG: ${{ github.sha }}
         run: |
-          install -m 600 -D /dev/stdin ~/.ssh/id_deploy <<< "${{ secrets.DEPLOY_KEY }}"
-          install -m 644 -D /dev/stdin ~/.ssh/known_hosts <<< "${{ secrets.DEPLOY_KNOWN_HOSTS }}"
-          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-            "cd /srv/bullethero && SITE_TAG=${{ github.sha }} docker compose up -d --pull always site && docker image prune -f"
+          set -euo pipefail
+          : "${DEPLOY_HOST:?secret DEPLOY_HOST is not set}"
+          : "${DEPLOY_USER:?secret DEPLOY_USER is not set}"
+          : "${DEPLOY_KEY:?secret DEPLOY_KEY is not set}"
+          : "${DEPLOY_KNOWN_HOSTS:?secret DEPLOY_KNOWN_HOSTS is not set}"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy
+
+          ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd /srv/bullethero && SITE_TAG=$SITE_TAG docker compose up -d --pull always site && docker image prune -f"

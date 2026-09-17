@@ -1,35 +1,20 @@
 # Lives on the server at /srv/bullethero/compose.yaml. Copied there by hand —
-# it is server state, not something the deploy job overwrites.
+# it is server state, and the deploy job never rewrites it.
 #
-# SITE_TAG is the git sha of the commit that built the image. The deploy job
-# passes it; `latest` is only the fallback for a manual first start.
+# SITE_TAG is the git sha of the commit that built the image, passed by the
+# deploy job; `latest` is only the fallback for a manual first start.
 services:
   site:
     image: ghcr.io/vertoker/bullet-hero-frontend:${SITE_TAG:-latest}
+    container_name: bullethero-site
     restart: unless-stopped
-    # No published port: the site is reachable only through caddy on the
-    # compose network, so nothing answers on :80 of the host but the proxy.
-    expose:
-      - '80'
+    # Bound to the loopback: TLS and the public name belong to the host nginx,
+    # and nothing should be able to reach the container around it.
+    ports:
+      - '127.0.0.1:${SITE_PORT:-8090}:80'
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://localhost/en/']
       interval: 30s
       timeout: 3s
       retries: 3
       start_period: 5s
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp' # HTTP/3
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data # ACME account and certificates — the only state worth backing up
-      - caddy_config:/config
-
-volumes:
-  caddy_data:
-  caddy_config:
