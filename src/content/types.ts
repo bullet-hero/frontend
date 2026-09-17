@@ -1,0 +1,41 @@
+export type Lang = 'en' | 'ru'
+export type Section = 'docs' | 'notes'
+/** `page` is a standalone file such as `download.md`, outside any section. */
+export type EntrySection = Section | 'page'
+
+export type Heading = { depth: number; text: string; id: string }
+
+// This type is the contract between the build-time indexer and the runtime.
+// It lives here, on the runtime side, and the Vite plugin imports it — the
+// other direction would drag mdast's types into the app's program.
+
+/** One markdown file, as the content index describes it. */
+export type ContentEntry = {
+  /** Path relative to `content/`: `en/notes/welcome.md`. */
+  relPath: string
+  /** Specifier for `import.meta.glob`: `/content/en/notes/welcome.md`. */
+  importPath: string
+  lang: Lang
+  section: EntrySection
+  slug: string
+  /** Language-less route: `/notes/welcome`. */
+  path: string
+  /** Canonical route: `/en/notes/welcome`. */
+  route: string
+  title: string
+  /** `YYYY-MM-DD`, set when the file is created and editable afterwards. */
+  date: string
+  tags: string[]
+  order: number
+  headings: Heading[]
+  excerpt: string
+  words: number
+  /** Language-less paths this entry links to. */
+  outgoing: string[]
+}
+
+export type ContentIndexData = {
+  entries: ContentEntry[]
+  /** Canonical route -> routes of the pages linking to it. */
+  backlinks: Record<string, string[]>
+}

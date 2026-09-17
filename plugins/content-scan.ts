@@ -1,0 +1,127 @@
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { join, posix, relative, sep } from 'node:path'
+
+export const CONTENT_DIR = 'content'
+export const LANGS = ['en', 'ru'] as const
+export const SECTIONS = ['docs', 'notes'] as const
+
+export type ScanLang = (typeof LANGS)[number]
+export type ScanSection = (typeof SECTIONS)[number] | 'page'
+
+export type ScannedFile = {
+  /** Path relative to `content/`, posix separators: `en/notes/welcome.md`. */
+  relPath: string
+  /** Absolute path on disk. */
+  absPath: string
+  /** Import specifier for `import.meta.glob`: `/content/en/notes/welcome.md`. */
+  importPath: string
+  lang: ScanLang
+  section: ScanSection
+  /** Path inside the section: `welcome`, `getting-started/installation`. */
+  slug: string
+  /** Language-less route: `/notes/welcome`. The language prefix is added at
+      render time so one wiki-link target works from either translation. */
+  path: string
+  /** Canonical route including the language: `/en/notes/welcome`. */
+  route: string
+}
+
+function walk(dir: string, match: (name: string) => boolean, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) walk(full, match, out)
+    else if (match(entry)) out.push(full)
+  }
+  return out
+}
+
+/** Everything under `content/assets/`, addressed the same way in Obsidian and here. */
+export function scanAssets(root: string): { relPath: string; absPath: string; url: string }[] {
+  const base = join(root, CONTENT_DIR, 'assets')
+  if (!existsSync(base)) return []
+
+  return walk(base, (name) => !name.endsWith('.md')).map((absPath) => {
+    const relPath = relative(join(root, CONTENT_DIR), absPath).split(sep).join(posix.sep)
+    return { relPath, absPath, url: `/${CONTENT_DIR}/${relPath}` }
+  })
+}
+
+function isLang(value: string): value is ScanLang {
+  return (LANGS as readonly string[]).includes(value)
+}
+
+function isSection(value: string): value is (typeof SECTIONS)[number] {
+  return (SECTIONS as readonly string[]).includes(value)
+}
+
+// One scan, two consumers: vite.config.ts needs it before the MDX plugin is
+// constructed (the wiki-link plugin takes its file list up front), and the
+// content-index plugin needs it on every rebuild. Keeping the walk here is what
+// stops the two from disagreeing about what the content tree contains.
+
+/** Walks `content/` and classifies every markdown file found. */
+export function scanContent(root: string): ScannedFile[] {
+  const base = join(root, CONTENT_DIR)
+  const files: ScannedFile[] = []
+
+  for (const absPath of walk(base, (name) => name.endsWith('.md'))) {
+    const relPath = relative(base, absPath).split(sep).join(posix.sep)
+    const parts = relPath.replace(/\.md$/, '').split('/')
+    const [lang, ...rest] = parts
+    if (!lang || !isLang(lang) || rest.length === 0) continue
+
+    const section: ScanSection = isSection(rest[0] ?? '') ? (rest[0] as ScanSection) : 'page'
+    const slug = section === 'page' ? rest.join('/') : rest.slice(1).join('/')
+    if (!slug) continue
+
+    // `docs/index.md` is the section's own landing page, not a page called
+    // "index": it answers at /docs, the same way a folder's index.md answers at
+    // that folder. Obsidian treats it the same way.
+    const trimmed = slug.replace(/(^|\/)index$/, '')
+    const path =
+      section === 'page'
+        ? `/${trimmed || slug}`
+        : trimmed
+          ? `/${section}/${trimmed}`
+          : `/${section}`
+
+    files.push({
+      relPath,
+      absPath,
+      importPath: `/${CONTENT_DIR}/${relPath}`,
+      lang,
+      section,
+      slug,
+      path,
+      route: `/${lang}${path}`,
+    })
+  }
+
+  return files.sort((a, b) => a.relPath.localeCompare(b.relPath))
+}
+
+// Both sides of this map are deliberate: the key is the real file, the value is
+// the LANGUAGE-LESS route. `[[welcome]]` matches en/notes/welcome.md and
+// ru/notes/welcome.md equally, and since both resolve to the same `/notes/
+// welcome`, it does not matter which one the shortest-path rule picks — the
+// renderer prefixes the reader's language either way.
+
+/** File list and permalink map for `@flowershow/remark-wiki-link`. */
+export function wikiLinkConfig(files: ScannedFile[], assets: { relPath: string; url: string }[]) {
+  const permalinks: Record<string, string> = {}
+  for (const file of files) permalinks[file.relPath] = file.path
+
+  // Assets join the same map so an Obsidian embed — `![[placeholder.svg]]` —
+  // resolves in the vault and on the site from one piece of source text. Their
+  // permalink keeps the real on-disk path, which Vite serves directly in dev
+  // and the content-index plugin emits verbatim in a build.
+  for (const asset of assets) permalinks[asset.relPath] = asset.url
+
+  return {
+    format: 'shortestPossible' as const,
+    files: [...files.map((file) => file.relPath), ...assets.map((asset) => asset.relPath)],
+    permalinks,
+    className: 'wikilink',
+    newClassName: 'wikilink-missing',
+  }
+}

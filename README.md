@@ -1,75 +1,63 @@
-# React + TypeScript + Vite
+# bullet-hero-frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Companion website for **Bullet Hero** — a rhythm / bullet-hell hybrid built as an engine for the
+genre. The Unity client and the [SDK](https://github.com/vertoker/bullet-hero-sdk) live in their own
+repositories.
 
-Currently, two official plugins are available:
+The site is a landing page, user-facing documentation, public notes and documents, and a download
+page. Every page is a markdown file under `content/`, compiled at build time and prerendered to
+static HTML.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick start
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+pnpm install
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Writing content
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+`content/` is a valid Obsidian vault — open that folder as the vault root and write normally.
 
 ```
+content/
+  en/
+    docs/index.md              -> /en/docs
+    docs/getting-started/…     -> /en/docs/getting-started/…
+    notes/welcome.md           -> /en/notes/welcome
+    download.md                -> /en/download
+  ru/…                         same shape, Russian
+  assets/                      images, embedded as ![[file.png]]
+```
+
+Frontmatter is `title` and `date`, plus optional `tags` and `order`:
+
+```markdown
+---
+title: Welcome
+date: 2026-09-17
+---
+```
+
+`[[wiki-links]]`, `> [!NOTE]` callouts, `==highlights==`, GFM tables and fenced code all work. A page
+with no Russian translation falls back to English and says so. Unresolved links are reported as a
+build warning.
+
+## Build and deploy
+
+```bash
+pnpm build     # typecheck, bundle, prerender every route, precompress
+pnpm preview   # serve dist/
+
+docker build -t bh-site .
+docker run --rm -p 8080:80 bh-site
+```
+
+nginx redirects a prefix-less URL to `/en` or `/ru` based on the reader's cookie, then
+`Accept-Language`. Set `SITE_ORIGIN` at build time to put the real domain into canonical URLs, Open
+Graph tags and the sitemap.
+
+## Versioning
+
+The Bullet Hero complex uses a letter prefix per component: game `gv`, SDK `sv`, site `fv`, backend
+`bv`. The site's version lives in `package.json` and is shown in the footer.

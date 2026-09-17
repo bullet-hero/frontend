@@ -1,0 +1,60 @@
+// No `as const` here on purpose: it would freeze every string into a literal
+// type, and `ru` — which must satisfy this same shape — would then fail to
+// assign its own, different strings. Key names and value shapes are still
+// checked, which is the point.
+export const en = {
+  langName: 'English',
+  nav: {
+    home: 'Home',
+    docs: 'Docs',
+    notes: 'Notes',
+    download: 'Download',
+    skipToContent: 'Skip to content',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+  },
+  home: {
+    tagline: 'A rhythm and bullet-hell hybrid, built as an engine for the genre.',
+    play: 'Download',
+    readDocs: 'Read the docs',
+    latestNotes: 'Latest notes',
+  },
+  docs: {
+    title: 'Documentation',
+    search: 'Search the docs',
+    onThisPage: 'On this page',
+    empty: 'No documentation yet.',
+  },
+  notes: {
+    title: 'Notes',
+    search: 'Search the notes',
+    backlinks: 'Linked from',
+    empty: 'No notes yet.',
+  },
+  download: { title: 'Download' },
+  search: {
+    placeholder: 'Search…',
+    empty: 'Nothing found',
+    results: (n: number) => `${n} result${n === 1 ? '' : 's'}`,
+  },
+  content: {
+    updated: 'Updated',
+    untranslated: 'This page has no Russian translation yet — showing the English version.',
+    readingTime: (min: number) => `${min} min read`,
+  },
+  consent: {
+    text: 'This site uses cookies only to keep its own features working. It collects no statistics about you.',
+    accept: 'Accept',
+    decline: 'Decline',
+    policy: 'Cookie policy',
+  },
+  notFound: {
+    title: 'Page not found',
+    text: 'That address does not match anything on this site.',
+    back: 'Back home',
+  },
+  footer: {
+    version: (v: string) => `fv ${v}`,
+    sourceCode: 'Source',
+  },
+}

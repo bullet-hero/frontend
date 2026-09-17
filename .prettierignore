@@ -1,0 +1,10 @@
+dist
+pnpm-lock.yaml
+public/icons.svg
+
+# Markdown formatting belongs to the author's editor (Obsidian), not to Prettier.
+content
+
+# The author's own document. Prettier rewrites its emphasis markers and table
+# alignment, which is churn with no upside.
+CLAUDE.md

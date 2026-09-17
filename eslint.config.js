@@ -19,4 +19,11 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // The SSR entry is not a browser component module: it exports the render
+    // function and the page list the prerender script calls. Fast Refresh, and
+    // therefore the rule about what a module may export, does not apply to it.
+    files: ['src/entry-server.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

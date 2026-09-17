@@ -13,10 +13,10 @@ a single game, and its level/save data model is open-sourced at
 [bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk). The site consumes that same data
 model — prefer generic, data-driven components over per-page special cases.
 
-**Current state: the repository is still the unmodified Vite React template** (`src/App.tsx` is the
-starter page). Dependencies for the real stack are installed but not yet wired up: Tailwind's Vite
-plugin is not in `vite.config.ts`, and there is no router or query client in `src/main.tsx`. Adding
-those is expected work, not an accident to preserve.
+**Current state: a working bilingual content site.** Landing page, `/docs` with a folder-shaped
+sidebar tree, `/notes` (which absorbs articles, public documents and policies — there is no blog),
+and `/download`. Every page is a markdown file under `content/`, compiled at build time and
+prerendered to static HTML.
 
 ## Technical overview
 
@@ -35,14 +35,21 @@ on the latest majors across the board.
 | Lint | ESLint 10 flat config + `typescript-eslint`, `react-hooks`, `react-refresh` |
 | Format | Prettier 3 |
 | Package manager | **pnpm** (`pnpm-lock.yaml` is the lockfile — never introduce `package-lock.json` or `yarn.lock`) |
+| Content | `.md` under `content/`, compiled by `@mdx-js/rollup` in `format: 'md'` |
+| Markdown extras | `remark-gfm`, Obsidian wiki-links, `==marks==`, callouts, Shiki highlighting |
+| Prerender | `scripts/prerender.ts` → static HTML per route, plus sitemap and robots |
+| Deploy | Docker + nginx (`Dockerfile`, `nginx.conf`) |
 
 ## Commands
 
 ```bash
 pnpm install          # install dependencies
 pnpm dev              # dev server with HMR
-pnpm build            # tsc -b (typecheck) then vite build -> dist/
+pnpm build            # typecheck -> client build -> SSR build -> prerender -> precompress
+pnpm build:client     # typecheck + client bundle only, skips the prerender chain
 pnpm lint             # eslint .
+pnpm format           # prettier --write .
+pnpm format:check     # prettier --check .
 pnpm preview          # serve the built dist/
 pnpm clean            # remove dist/ and node_modules/.tmp
 ```
@@ -107,18 +114,64 @@ for an already-installed dependency needs no ask.
   query/mutation with a key; `useState` is for local UI state only.
 - **Styling goes through Tailwind utility classes.** Tailwind 4 is configured in CSS (`@import
   "tailwindcss"` plus `@theme` in `src/index.css`), not in a JS config file. Design tokens are CSS
-  custom properties on `:root` — extend that set rather than hardcoding a colour in a component.
-  `src/App.css` is template leftover and should disappear with the template page.
-- **Routes are declared in one place**, not scattered per-feature; a page component stays presentational
-  and gets its data from a query hook.
+  custom properties in the `@theme` block — extend that set rather than hardcoding a colour in a
+  component.
+- **Routes are declared in one place** — `src/app/routes.tsx`, which both the browser router and the
+  prerenderer consume. A page component stays presentational and reads from the content index.
 - Prefer generic/data-driven components over per-page special cases, in line with the game's
   "engine, not just a game" framing.
+- **The radius scale is a scale of roles, not sizes**: window 16 / panel 12 / control 8 / field 6 /
+  small 4, ported verbatim from the game's `Docs/Architecture/UI_LAYOUT.md`. A literal `border-radius`
+  is a bug unless the element is genuinely off the scale. In the game the surface rung and the radius
+  rung are welded together — `bg-bg-1` with `rounded-panel`, `bg-bg-2` with `rounded-control`,
+  `bg-bg-3` with `rounded-small` — and that pairing holds here too.
+- **A button's focus ring is a recolour of its existing 2px border**, never an added outline. That is
+  what keeps a row of buttons from shifting when tabbed through.
+- Sizes are ordinary web values, not the game's panel-px. Body text 16px/1.7, article measure
+  `max-w-[70ch]`, container `max-w-6xl`. The identity comes from the palette, the radius scale, the
+  0.15s transition and the monospace face — not from copying the game's numbers.
+- **Mobile is not an afterthought**: the docs sidebar collapses into a disclosure below `lg`, wide
+  tables and code blocks scroll inside their own box, and the page itself must never scroll sideways.
+- **React Query is deliberately not wired up yet.** All content is build-time static, so there is no
+  server state to hold; the rule about server state still stands, and the provider goes in with the
+  first real fetch (the GitHub release for `/download`, or the `bv` backend).
+- Versioning across the Bullet Hero complex uses a letter prefix: game `gv`, SDK `sv`, site `fv`,
+  backend `bv`, each with a classic major.minor.revision. The site's number lives in `package.json`
+  and reaches the footer through the `__APP_VERSION__` define.
 - Keep the SDK's JSON key names as-is when typing level/save data — those keys are a deliberately
   compact format owned by the SDK repo, not something to rename for readability on this side.
+
+## Content
+
+`content/<lang>/{docs,notes}/**.md` plus standalone pages like `content/<lang>/download.md`. The
+folder is a valid Obsidian vault: open `content/` as the vault root and links resolve the same way
+there and on the site.
+
+- Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags` and
+  `order`. Nothing else is read.
+- `[[wiki-links]]` resolve to a **language-less** path (`/notes/welcome`); the reader's language is
+  applied at render time, so one piece of source text works from either translation.
+- `docs/index.md` is a section's landing page and answers at `/docs`, not `/docs/index`.
+- Images are Obsidian embeds — `![[placeholder.svg]]` — resolved against `content/assets/`.
+- A page with no translation falls back to English **and says so** on the page.
+- Unresolved wiki-links are printed as a build warning. That is the dangling-link report; keep it empty.
+
+`plugins/content-index.ts` parses every file with the same plugin chain the renderer uses and emits
+`virtual:bh-content` (metadata and the backlink graph, shipped eagerly) and `virtual:bh-search/<lang>/<section>`
+(full text, fetched on first focus of a search box). Adding or deleting a file restarts the dev server —
+the wiki-link plugin takes its file list when the MDX plugin is constructed.
 
 ## Verification
 
 There is no test suite, so verification is `pnpm lint` + `pnpm build` (the build is the typecheck) —
-run both after a change and report the actual output. Everything they can't answer (does it *look*
-right, does it *feel* right in a browser) stays with the author, so **end each task with explicit,
-concrete steps to check it by hand**: which route to open, what to click, what confirms success.
+run both after a change and report the actual output.
+
+**Do not check the dev server through a browser-automation extension.** A Chrome tab under such an
+extension does not execute Vite's dev ESM graph: modules return 200, no error is raised, and the page
+stays blank, which looks exactly like a broken build. Use a plain headless Chrome instead
+(`--headless=new --dump-dom`), and drive it over the DevTools protocol when a real mobile viewport is
+needed — `--window-size` alone still lays the page out at ~800px and merely crops the screenshot.
+
+Everything those cannot answer (does it *look* right, does it *feel* right in a browser) stays with
+the author, so **end each task with explicit, concrete steps to check it by hand**: which route to
+open, what to click, what confirms success.
