@@ -24,7 +24,11 @@ jobs:
       packages: write
 
     steps:
+      # content/ is the bullet-hero-docs submodule; without it the site builds
+      # with no pages at all.
       - uses: actions/checkout@v5
+        with:
+          submodules: true
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -45,9 +49,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # pnpm build runs inside the image build, and it is the typecheck as well,
-      # so a type error fails here before anything is pushed.
+      # so a type error fails here before anything is pushed. The context is the
+      # local checkout, not the action's default Git context, so the image is built
+      # from exactly the tree checked out above — submodule included.
       - uses: docker/build-push-action@v6
         with:
+          context: .
           push: true
           build-args: SITE_ORIGIN=${{ env.SITE_ORIGIN }}
           tags: |

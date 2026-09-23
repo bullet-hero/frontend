@@ -147,6 +147,13 @@ for an already-installed dependency needs no ask.
 folder is a valid Obsidian vault: open `content/` as the vault root and links resolve the same way
 there and on the site.
 
+**`content/` is a git submodule** — [bullet-hero-docs](https://github.com/vertoker/bullet-hero-docs),
+public docs driven by the community. Content edits are committed in that repo; this repo only pins
+its commit, so new content reaches the site when the submodule pointer is bumped here. Clone with
+`git clone --recurse-submodules` (or run `git submodule update --init` afterwards) — without it
+`content/` is empty and the build produces a site with no pages. CI checks out with
+`submodules: true` and builds the Docker image from that local checkout.
+
 - Tags are plain `snake_case` words — no leading `#`, neither in frontmatter nor on screen.
 - Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags` and
   `order`. Nothing else is read.
