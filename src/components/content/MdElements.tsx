@@ -1,11 +1,35 @@
 import type { ComponentPropsWithoutRef } from 'react'
 import { Link } from 'react-router'
 
+import { findEntry } from '@/content'
 import { useT } from '@/i18n/useT'
+import type { Lang } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { localePath } from '@/lib/paths'
 
-export function MdLink({ href = '', children, className, ...props }: ComponentPropsWithoutRef<'a'>) {
+type MdLinkProps = ComponentPropsWithoutRef<'a'> & {
+  /** Set by `remarkWikiTitles` on an alias-less wiki-link: label it with the target's title. */
+  'data-wiki-title'?: string
+  /** The `#Heading` part of that wiki-link, verbatim. */
+  'data-wiki-heading'?: string
+}
+
+/** Title of a wiki-link target in the reader's language, with its heading if it has one. */
+function wikiTitle(lang: Lang, href: string, heading: string | undefined): string | undefined {
+  const path = href.replace(/#.*$/, '')
+  const title = path ? findEntry(lang, path)?.entry.title : undefined
+  if (!title) return undefined
+  return heading ? `${title} › ${heading}` : title
+}
+
+export function MdLink({
+  href = '',
+  children,
+  className,
+  'data-wiki-title': autoTitle,
+  'data-wiki-heading': heading,
+  ...props
+}: MdLinkProps) {
   const { lang } = useT()
 
   // rehype-autolink-headings wraps heading text in an anchor. It must keep the
@@ -23,9 +47,10 @@ export function MdLink({ href = '', children, className, ...props }: ComponentPr
   // (`/notes/welcome`) so the same source text works from either translation.
   // The reader's language is applied here, at render time.
   if (href.startsWith('/')) {
+    const label = autoTitle === undefined ? undefined : wikiTitle(lang, href, heading)
     return (
       <Link to={localePath(lang, href)} className={cn('text-link hover:underline', className)} {...props}>
-        {children}
+        {label ?? children}
       </Link>
     )
   }

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
@@ -111,17 +112,66 @@ function TreeItems({ folder, depth }: { folder: TreeFolder; depth: number }) {
 
 // A folder starts closed unless the reader is inside it, so the sidebar of a
 // deep section stays a short list of headings and still opens onto the page
-// being read.
+// being read. A folder the reader opens by hand is remembered for the tab's
+// session (sessionStorage), otherwise the next navigation would re-render
+// `open` from the route and snap it shut. The server snapshot is empty, so the
+// prerendered HTML and the hydrating render agree; remembered folders open on
+// the render right after.
+
+const PINNED_KEY = 'bh-docs-open'
+const NO_PINS: ReadonlySet<string> = new Set()
+const pinListeners = new Set<() => void>()
+let pins: ReadonlySet<string> | undefined
+
+function readPins(): ReadonlySet<string> {
+  if (pins) return pins
+  try {
+    const raw: unknown = JSON.parse(sessionStorage.getItem(PINNED_KEY) ?? '[]')
+    pins = new Set(Array.isArray(raw) ? raw.filter((item) => typeof item === 'string') : [])
+  } catch {
+    pins = new Set()
+  }
+  return pins
+}
+
+function setPinned(path: string, pinned: boolean) {
+  const next = new Set(readPins())
+  if (pinned) next.add(path)
+  else next.delete(path)
+  pins = next
+  try {
+    sessionStorage.setItem(PINNED_KEY, JSON.stringify([...next]))
+  } catch {
+    // Storage blocked: the pin still holds until the page is closed.
+  }
+  for (const listener of pinListeners) listener()
+}
+
+function subscribePins(listener: () => void) {
+  pinListeners.add(listener)
+  return () => pinListeners.delete(listener)
+}
 
 function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }) {
   const { lang } = useT()
   const { pathname } = useLocation()
+  const pinned = useSyncExternalStore(subscribePins, readPins, () => NO_PINS).has(folder.path)
   const base = localePath(lang, folder.path)
   const inside = pathname === base || pathname.startsWith(`${base}/`)
+  const open = inside || pinned
   const label = folderLabel(folder)
 
   return (
-    <details open={inside} className="group/folder">
+    <details
+      open={open}
+      // `toggle` also fires when React itself flips `open`; only a state that
+      // disagrees with the rendered prop came from the reader.
+      onToggle={(event) => {
+        const now = event.currentTarget.open
+        if (now !== open) setPinned(folder.path, now)
+      }}
+      className="group/folder"
+    >
       <summary
         className={cn(
           'flex cursor-pointer list-none items-center gap-1 rounded-small px-1 py-1 text-sm transition-colors hover:bg-bg-hovered',

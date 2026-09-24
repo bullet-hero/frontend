@@ -82,10 +82,10 @@ export function scanContent(root: string): ScannedFile[] {
     // `docs/index.md` is the section's own landing page, not a page called
     // "index": it answers at /docs, the same way a folder's index.md answers at
     // that folder. Obsidian treats it the same way. A folder's index takes the
-    // folder's position, so the docs landing itself sorts first.
+    // folder's position, and the docs landing itself sorts before even a `0_` page.
     const segments = slug.split('/')
     const own = segments.at(-1) === 'index' ? segments.at(-2) : segments.at(-1)
-    const order = section === 'docs' ? (own ? splitPrefix(own).order : 0) : Number.MAX_SAFE_INTEGER
+    const order = section === 'docs' ? (own ? splitPrefix(own).order : -1) : Number.MAX_SAFE_INTEGER
 
     // Only docs are ordered by prefix; notes sort by date and keep their names.
     const routed = section === 'docs' ? stripPrefixes(slug) : slug

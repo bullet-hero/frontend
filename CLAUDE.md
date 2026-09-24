@@ -165,6 +165,8 @@ its commit, so new content reaches the site when the submodule pointer is bumped
   (so it translates), falling back to the humanized folder name.
 - `[[wiki-links]]` resolve to a **language-less** path (`/notes/welcome`); the reader's language is
   applied at render time, so one piece of source text works from either translation.
+- An alias-less `[[3_difficulty-curve]]` is labelled with the target's **title in the reader's language**
+  (`plugins/remark-wiki-titles.ts` flags it, `MdLink` swaps the label); `[[target|text]]` keeps its text.
 - `docs/index.md` is a section's landing page and answers at `/docs`, not `/docs/index`; a folder's
   `index.md` answers at that folder.
 - Images are Obsidian embeds — `![[placeholder.svg]]` — resolved against `content/assets/`.
