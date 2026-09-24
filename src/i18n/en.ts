@@ -71,6 +71,7 @@ export const en = {
     links: {
       discord: 'Discord',
       youtube: 'YouTube',
+      releases: 'Game releases and issues on GitHub',
       sdk: 'Bullet Hero SDK on GitHub',
       docs: 'Documentation sources on GitHub',
     },

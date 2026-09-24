@@ -56,7 +56,7 @@ export const ru: Dict = {
     text: 'Сайт использует куки только для работы своих функций. Никакой статистики о вас не собирается.',
     accept: 'Принять',
     decline: 'Отклонить',
-    policy: 'Политика кук',
+    policy: 'Политика куки',
   },
   notFound: {
     title: 'Страница не найдена',
@@ -69,6 +69,7 @@ export const ru: Dict = {
     links: {
       discord: 'Discord',
       youtube: 'YouTube',
+      releases: 'Релизы игры и issues на GitHub',
       sdk: 'Bullet Hero SDK на GitHub',
       docs: 'Исходники документации на GitHub',
     },

@@ -45,7 +45,7 @@ package settings). The site holds no secrets, and it removes this token from the
 ### 2. The stack
 
 ```bash
-mkdir -p /srv/bullethero/files
+mkdir -p /srv/bullethero
 # copy deploy/compose.yaml there
 cd /srv/bullethero
 docker compose up -d
@@ -117,19 +117,10 @@ new page.
 
 ## Publishing a game build
 
-Builds are not part of the image. The container mounts `/srv/bullethero/files` read-only at
-`/srv/files`, and its nginx serves that folder at `/files/` as attachments, revalidated on every
-request. The names are stable — the download page links to them — so a release is a copy, with no
-site deploy:
-
-```bash
-cp BulletHero.exe /srv/bullethero/files/bullet-hero-windows.exe
-cp BulletHero.apk /srv/bullethero/files/bullet-hero-android.apk
-curl -I https://bullethero.space/files/bullet-hero-android.apk   # 200, application/vnd.android.package-archive
-```
-
-Copy to a temporary name and `mv` into place if a download may be running during the upload: `mv`
-within one filesystem is atomic, `cp` over the live file is not.
+Builds never touch this server. Every public build is a release of
+[bullet-hero-releases](https://github.com/vertoker/bullet-hero-releases), and the download page links
+to `releases/latest/download/<asset>`, so a new release needs no site deploy as long as the asset
+names stay `bullet-hero-windows.exe`, `bullet-hero-windows.zip` and `bullet-hero-android.apk`.
 
 ## Rollback
 

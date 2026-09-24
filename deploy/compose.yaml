@@ -12,10 +12,6 @@ services:
     # and nothing should be able to reach the container around it.
     ports:
       - '127.0.0.1:${SITE_PORT:-8090}:80'
-    # Game builds, served at /files/ (see nginx.conf). Server state like this
-    # file: uploading a new build is a copy into the folder, no redeploy.
-    volumes:
-      - /srv/bullethero/files:/srv/files:ro
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://localhost/en/']
       interval: 30s

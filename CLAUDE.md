@@ -190,10 +190,11 @@ its commit, so new content reaches the site when the submodule pointer is bumped
 (full text, fetched on first focus of a search box). Adding or deleting a file restarts the dev server —
 the wiki-link plugin takes its file list when the MDX plugin is constructed.
 
-Game builds are **not** content and not in the image: nginx serves `/files/` from a host folder
-mounted at `/srv/files` (`-v /srv/bullethero/files:/srv/files:ro`, see `deploy/compose.yaml`) as
-attachments with revalidation. Names are stable — `bullet-hero-windows.exe`, `bullet-hero-android.apk`
-— and `MdLink` keeps a `/files/…` link a plain download link, without a language prefix.
+Game builds are **not** hosted here: every public build is a release of
+[bullet-hero-releases](https://github.com/vertoker/bullet-hero-releases) (which also takes players'
+issues about the game; SDK issues go to bullet-hero-sdk). `download.md` links to
+`releases/latest/download/<asset>`, so asset names must stay `bullet-hero-windows.exe`,
+`bullet-hero-windows.zip`, `bullet-hero-android.apk`.
 
 ## Verification
 

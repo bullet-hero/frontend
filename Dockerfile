@@ -19,9 +19,6 @@ ARG SITE_ORIGIN=https://bullethero.space
 ENV SITE_ORIGIN=$SITE_ORIGIN
 RUN pnpm build
 
-# Game builds are not baked in: nginx serves /files/ from a host folder mounted
-# at /srv/files, e.g. `docker run -v /srv/bullethero/files:/srv/files:ro ...`
-# (deploy/compose.yaml does this). Without the mount /files/* is a plain 404.
 FROM nginx:1.29-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
