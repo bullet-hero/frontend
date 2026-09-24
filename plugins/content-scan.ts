@@ -5,27 +5,29 @@ import { splitPrefix, stripPrefixes } from '../src/content/prefix.ts'
 
 export const CONTENT_DIR = 'content'
 export const LANGS = ['en', 'ru'] as const
-export const SECTIONS = ['docs', 'notes'] as const
+/** `tags` is a section on disk but not a listing: one file per tag code
+    (`tags/level_author.md`) holds the tag's localized label and description. */
+export const SECTIONS = ['docs', 'notes', 'tags'] as const
 
 export type ScanLang = (typeof LANGS)[number]
 export type ScanSection = (typeof SECTIONS)[number] | 'page'
 
 export type ScannedFile = {
-  /** Path relative to `content/`, posix separators: `en/notes/welcome.md`. */
+  /** Path relative to `content/`, posix separators: `en/notes/cookie-policy.md`. */
   relPath: string
   /** Absolute path on disk. */
   absPath: string
-  /** Import specifier for `import.meta.glob`: `/content/en/notes/welcome.md`. */
+  /** Import specifier for `import.meta.glob`: `/content/en/notes/cookie-policy.md`. */
   importPath: string
   lang: ScanLang
   section: ScanSection
-  /** Path inside the section as on disk: `welcome`, `1_game/1_installation`. */
+  /** Path inside the section as on disk: `cookie-policy`, `1_game/1_installation`. */
   slug: string
-  /** Language-less route: `/notes/welcome`, `/docs/game/installation`. The
+  /** Language-less route: `/notes/cookie-policy`, `/docs/game/installation`. The
       language prefix is added at render time so one wiki-link target works
       from either translation. */
   path: string
-  /** Canonical route including the language: `/en/notes/welcome`. */
+  /** Canonical route including the language: `/en/notes/cookie-policy`. */
   route: string
   /** Docs position from the `N_` name prefix; everything else sorts last. */
   order: number
@@ -123,10 +125,10 @@ export function scanContent(root: string): ScannedFile[] {
 }
 
 // Both sides of this map are deliberate: the key is the real file, the value is
-// the LANGUAGE-LESS route. `[[welcome]]` matches en/notes/welcome.md and
-// ru/notes/welcome.md equally, and since both resolve to the same `/notes/
-// welcome`, it does not matter which one the shortest-path rule picks — the
-// renderer prefixes the reader's language either way.
+// the LANGUAGE-LESS route. `[[cookie-policy]]` matches en/notes/cookie-policy.md
+// and ru/notes/cookie-policy.md equally, and since both resolve to the same
+// `/notes/cookie-policy`, it does not matter which one the shortest-path rule
+// picks — the renderer prefixes the reader's language either way.
 
 /** File list and permalink map for `@flowershow/remark-wiki-link`. */
 export function wikiLinkConfig(files: ScannedFile[], assets: { relPath: string; url: string }[]) {

@@ -14,13 +14,21 @@ const SERVER_ENTRY = join(process.cwd(), DIST, 'server', 'entry-server.js')
 // compiled by the node tsconfig, which has no JSX and resolves modules the Node
 // way, and importing across that boundary drags the whole client program into
 // it. The shape is the contract between the two — keep them in step.
+type Lang = 'en' | 'ru'
+
 type PageMeta = {
   path: string
-  lang: 'en' | 'ru'
+  lang: Lang
   title: string
   description: string
-  alternates: { lang: 'en' | 'ru'; path: string }[]
+  canonical: string
+  alternates: { lang: Lang; path: string }[]
+  ogType: 'article' | 'website'
+  updated?: string
 }
+
+/** Open Graph wants a territory, not a bare language. */
+const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' }
 
 type ServerModule = {
   render: (path: string, origin: string) => Promise<string>
@@ -36,7 +44,7 @@ function escapeHtml(value: string): string {
 }
 
 function head(page: PageMeta): string {
-  const url = `${ORIGIN}${page.path}`
+  const url = `${ORIGIN}${page.canonical}`
   const title = escapeHtml(page.title)
   const description = escapeHtml(page.description)
 
@@ -44,36 +52,48 @@ function head(page: PageMeta): string {
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
     `<link rel="canonical" href="${url}" />`,
-    `<meta property="og:type" content="website" />`,
+    `<meta property="og:type" content="${page.ogType}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${ORIGIN}/og.png" />`,
-    `<meta property="og:locale" content="${page.lang}" />`,
+    `<meta property="og:locale" content="${OG_LOCALES[page.lang]}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<link rel="alternate" hreflang="${page.lang}" href="${url}" />`,
   ]
+
+  for (const alt of page.alternates) {
+    if (alt.lang !== page.lang)
+      tags.push(`<meta property="og:locale:alternate" content="${OG_LOCALES[alt.lang]}" />`)
+  }
 
   for (const alt of page.alternates) {
     tags.push(`<link rel="alternate" hreflang="${alt.lang}" href="${ORIGIN}${alt.path}" />`)
   }
 
-  tags.push(`<link rel="alternate" hreflang="x-default" href="${ORIGIN}/en" />`)
+  const fallback = page.alternates.find((alt) => alt.lang === 'en') ?? page.alternates[0]
+  if (fallback) {
+    tags.push(`<link rel="alternate" hreflang="x-default" href="${ORIGIN}${fallback.path}" />`)
+  }
 
   return tags.join('\n    ')
 }
 
+// Only real translations are listed: an untranslated page is prerendered so its
+// link works, but it is a copy of the English original and says so through its
+// canonical, so listing it here would only feed crawlers a duplicate.
 function sitemap(pages: PageMeta[]): string {
   const urls = pages
+    .filter((page) => page.canonical === page.path)
     .map((page) => {
-      const alternates = [page, ...page.alternates]
+      const alternates = page.alternates
         .map(
           (alt) =>
             `    <xhtml:link rel="alternate" hreflang="${alt.lang}" href="${ORIGIN}${alt.path}" />`,
         )
         .join('\n')
+      const lastmod = page.updated ? `\n    <lastmod>${page.updated}</lastmod>` : ''
 
-      return `  <url>\n    <loc>${ORIGIN}${page.path}</loc>\n${alternates}\n  </url>`
+      return `  <url>\n    <loc>${ORIGIN}${page.path}</loc>${lastmod}\n${alternates}\n  </url>`
     })
     .join('\n')
 
@@ -127,7 +147,10 @@ async function main() {
 
     const html = stripTemplateTitle(template)
       .replace('<html lang="en">', `<html lang="${lang}">`)
-      .replace('</head>', `  <title>Bullet Hero</title>\n  </head>`)
+      .replace(
+        '</head>',
+        `  <title>Bullet Hero</title>\n    <meta name="robots" content="noindex" />\n  </head>`,
+      )
     write(join(DIST, lang, '404.html'), html)
   }
 

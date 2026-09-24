@@ -1,11 +1,12 @@
 import { Suspense, use } from 'react'
 
 import { Spinner } from '@/components/ui/Spinner'
-import { Chip } from '@/components/ui/Text'
-import type { ContentEntry } from '@/content'
+import { editUrl, type ContentEntry } from '@/content'
 import { loadBody } from '@/content/loaders'
 import { useT } from '@/i18n/useT'
+import { formatDate } from '@/lib/date'
 import { mdComponents } from './mdComponents'
+import { TagChip } from './TagChip'
 
 function Body({ entry }: { entry: ContentEntry }) {
   const Content = use(loadBody(entry.importPath))
@@ -41,9 +42,33 @@ function Tags({ tags }: { tags: string[] }) {
   return (
     <div className="mb-4 flex flex-wrap gap-1">
       {tags.map((tag) => (
-        <Chip key={tag}>{tag}</Chip>
+        <TagChip key={tag} tag={tag} />
       ))}
     </div>
+  )
+}
+
+/** Last change date from the content repo's history, and the way to propose the next one. */
+function PageMeta({ entry }: { entry: ContentEntry }) {
+  const { lang, t } = useT()
+
+  return (
+    <footer className="mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t-2 border-bg-3 pt-4 text-sm text-fg-1">
+      {entry.updated ? (
+        <span>
+          {t.content.updated}{' '}
+          <time dateTime={entry.updated}>{formatDate(lang, entry.updated)}</time>
+        </span>
+      ) : null}
+      <a
+        href={editUrl(entry)}
+        target="_blank"
+        rel="noreferrer noopener"
+        className="text-link hover:underline"
+      >
+        {t.pageMeta.edit}
+      </a>
+    </footer>
   )
 }
 
@@ -63,6 +88,7 @@ export function MarkdownPage({ entry, isFallback = false }: MarkdownPageProps) {
           <Body entry={entry} />
         </Suspense>
       </div>
+      {entry.section === 'docs' || entry.section === 'notes' ? <PageMeta entry={entry} /> : null}
     </article>
   )
 }

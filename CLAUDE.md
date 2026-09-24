@@ -143,7 +143,7 @@ for an already-installed dependency needs no ask.
 
 ## Content
 
-`content/<lang>/{docs,notes}/**.md` plus standalone pages like `content/<lang>/download.md`. The
+`content/<lang>/{docs,notes,tags}/**.md` plus standalone pages like `content/<lang>/download.md`. The
 folder is a valid Obsidian vault: open `content/` as the vault root and links resolve the same way
 there and on the site.
 
@@ -154,7 +154,11 @@ its commit, so new content reaches the site when the submodule pointer is bumped
 `content/` is empty and the build produces a site with no pages. CI checks out with
 `submodules: true` and builds the Docker image from that local checkout.
 
-- Tags are plain `snake_case` words — no leading `#`, neither in frontmatter nor on screen.
+- Tags are plain `snake_case` codes in frontmatter, never shown raw. **One page per tag**,
+  `content/<lang>/tags/<code>.md`: `title` is the localized label, the first paragraph the one-line
+  description. Every chip (`TagChip`) shows that label (reader's language → en → humanized code) and
+  links to `/<lang>/tags/<code>` — the tag page plus every doc/note carrying it. `tags` is a scanned
+  section but never listed or searched; `[[player]]` links to a tag page like any other file.
 - Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags`.
   Nothing else is read. In docs, `tags` name the audiences a page is for and are shown on the page.
 - **Docs are ordered by an `N_` name prefix** on every file and folder (`2_editor/4_craft/3_difficulty-curve.md`);
@@ -163,20 +167,33 @@ its commit, so new content reaches the site when the submodule pointer is bumped
   (`[[3_difficulty-curve]]`). Notes are not prefixed — they sort by date.
 - The docs sidebar nests by folder; a folder is labelled by the `title` of its own `index.md`
   (so it translates), falling back to the humanized folder name.
-- `[[wiki-links]]` resolve to a **language-less** path (`/notes/welcome`); the reader's language is
+- `[[wiki-links]]` resolve to a **language-less** path (`/notes/cookie-policy`); the reader's language is
   applied at render time, so one piece of source text works from either translation.
 - An alias-less `[[3_difficulty-curve]]` is labelled with the target's **title in the reader's language**
   (`plugins/remark-wiki-titles.ts` flags it, `MdLink` swaps the label); `[[target|text]]` keeps its text.
 - `docs/index.md` is a section's landing page and answers at `/docs`, not `/docs/index`; a folder's
   `index.md` answers at that folder.
 - Images are Obsidian embeds — `![[placeholder.svg]]` — resolved against `content/assets/`.
-- A page with no translation falls back to English **and says so** on the page.
+- A page with no translation falls back to English **and says so** on the page. The prerender still
+  writes it for every language (so `/ru/download` is a real file, not an nginx 404), with
+  `rel=canonical` to the English URL and hreflang listing only real translations; the sitemap lists
+  only real translations.
+- Docs and notes end with "Updated <date>" and an "Edit on GitHub" link to the file in
+  bullet-hero-docs. `updated` is the file's last commit in the submodule — one `git log` pass in
+  `plugins/content-index.ts`, frontmatter `date` as fallback — and is also the sitemap `lastmod`. The
+  Docker build has no git, so CI exports that log to `content-history.txt` first (`deploy.yml`, full
+  history via `fetch-depth: 0`); keep the two `git log` invocations identical.
 - Unresolved wiki-links are printed as a build warning. That is the dangling-link report; keep it empty.
 
 `plugins/content-index.ts` parses every file with the same plugin chain the renderer uses and emits
 `virtual:bh-content` (metadata and the backlink graph, shipped eagerly) and `virtual:bh-search/<lang>/<section>`
 (full text, fetched on first focus of a search box). Adding or deleting a file restarts the dev server —
 the wiki-link plugin takes its file list when the MDX plugin is constructed.
+
+Game builds are **not** content and not in the image: nginx serves `/files/` from a host folder
+mounted at `/srv/files` (`-v /srv/bullethero/files:/srv/files:ro`, see `deploy/compose.yaml`) as
+attachments with revalidation. Names are stable — `bullet-hero-windows.exe`, `bullet-hero-android.apk`
+— and `MdLink` keeps a `/files/…` link a plain download link, without a language prefix.
 
 ## Verification
 

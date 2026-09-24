@@ -23,7 +23,8 @@ export function remarkWikiAnchors() {
 
       const path = `${data.path.slice(0, hash)}#${slug(data.path.slice(hash + 1))}`
       data.path = path
-      if (data.hProperties && typeof data.hProperties.href === 'string') data.hProperties.href = path
+      if (data.hProperties && typeof data.hProperties.href === 'string')
+        data.hProperties.href = path
     })
   }
 }

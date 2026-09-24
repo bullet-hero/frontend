@@ -25,7 +25,7 @@ content/
     docs/index.md              -> /en/docs
     docs/1_game/index.md       -> /en/docs/game
     docs/1_game/2_controls.md  -> /en/docs/game/controls   (N_ sets the sidebar order)
-    notes/welcome.md           -> /en/notes/welcome
+    notes/cookie-policy.md     -> /en/notes/cookie-policy
     download.md                -> /en/download
   ru/…                         same shape, Russian
   assets/                      images, embedded as ![[file.png]]

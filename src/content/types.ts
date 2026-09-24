@@ -1,7 +1,11 @@
 export type Lang = 'en' | 'ru'
 export type Section = 'docs' | 'notes'
-/** `page` is a standalone file such as `download.md`, outside any section. */
-export type EntrySection = Section | 'page'
+/**
+ * `page` is a standalone file such as `download.md`, outside any section.
+ * `tags` holds one page per tag code — its localized label and description —
+ * and is never listed or searched like a section.
+ */
+export type EntrySection = Section | 'tags' | 'page'
 
 export type Heading = { depth: number; text: string; id: string }
 
@@ -11,21 +15,23 @@ export type Heading = { depth: number; text: string; id: string }
 
 /** One markdown file, as the content index describes it. */
 export type ContentEntry = {
-  /** Path relative to `content/`: `en/notes/welcome.md`. */
+  /** Path relative to `content/`: `en/notes/cookie-policy.md`. */
   relPath: string
-  /** Specifier for `import.meta.glob`: `/content/en/notes/welcome.md`. */
+  /** Specifier for `import.meta.glob`: `/content/en/notes/cookie-policy.md`. */
   importPath: string
   lang: Lang
   section: EntrySection
   /** Path inside the section as on disk, prefixes included: `1_game/1_installation`. */
   slug: string
-  /** Language-less route: `/notes/welcome`. */
+  /** Language-less route: `/notes/cookie-policy`. */
   path: string
-  /** Canonical route: `/en/notes/welcome`. */
+  /** Canonical route: `/en/notes/cookie-policy`. */
   route: string
   title: string
   /** `YYYY-MM-DD`, set when the file is created and editable afterwards. */
   date: string
+  /** `YYYY-MM-DD` of the file's last commit in the content repo; `date` when unknown. */
+  updated: string
   tags: string[]
   /** Docs position from the `N_` name prefix (a folder's index takes the folder's). */
   order: number

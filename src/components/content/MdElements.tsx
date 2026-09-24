@@ -43,8 +43,19 @@ export function MdLink({
     )
   }
 
+  // `/files/` is the downloads volume nginx serves beside the app (game builds),
+  // not a route: it must stay a plain download link, without a language prefix
+  // and without the router trying to render it.
+  if (href.startsWith('/files/')) {
+    return (
+      <a href={href} download className={cn('text-link hover:underline', className)} {...props}>
+        {children}
+      </a>
+    )
+  }
+
   // Wiki-links and relative markdown links resolve to a language-less route
-  // (`/notes/welcome`) so the same source text works from either translation.
+  // (`/notes/cookie-policy`) so the same source text works from either translation.
   // The reader's language is applied here, at render time.
   if (href.startsWith('/')) {
     const label = autoTitle === undefined ? undefined : wikiTitle(lang, href, heading)

@@ -20,6 +20,9 @@ export type IconName =
   | 'error'
   | 'close'
   | 'menu'
+  | 'discord'
+  | 'github'
+  | 'youtube'
 
 type IconProps = {
   name: IconName

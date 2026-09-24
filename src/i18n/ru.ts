@@ -23,6 +23,18 @@ export const ru: Dict = {
     onThisPage: 'На этой странице',
     empty: 'Документации пока нет.',
   },
+  docsNav: {
+    searchPlaceholder: 'Поиск… (/)',
+    breadcrumbs: 'Навигационная цепочка',
+    pager: 'Предыдущая и следующая страница',
+    prev: 'Назад',
+    next: 'Далее',
+    notFoundTitle: 'Такой страницы в документации нет',
+    notFoundText:
+      'По этому адресу в документации ничего нет. Возможно, страницу перенесли или переименовали.',
+    suggestions: 'Похожие страницы',
+    home: 'К началу документации',
+  },
   notes: {
     title: 'Заметки',
     search: 'Поиск по заметкам',
@@ -53,6 +65,23 @@ export const ru: Dict = {
   },
   footer: {
     version: (v: string) => `fv ${v}`,
+    privacy: 'Конфиденциальность',
+    links: {
+      discord: 'Discord',
+      youtube: 'YouTube',
+      sdk: 'Bullet Hero SDK на GitHub',
+      docs: 'Исходники документации на GitHub',
+    },
     sourceCode: 'Исходники',
+  },
+  tags: {
+    empty: 'С этим тегом пока нет страниц.',
+  },
+  pageMeta: {
+    edit: 'Редактировать на GitHub',
+  },
+  ui: {
+    language: 'Язык',
+    clearSearch: 'Очистить поиск',
   },
 }

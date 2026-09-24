@@ -25,6 +25,18 @@ export const en = {
     onThisPage: 'On this page',
     empty: 'No documentation yet.',
   },
+  docsNav: {
+    searchPlaceholder: 'Search… (/)',
+    breadcrumbs: 'Breadcrumbs',
+    pager: 'Previous and next page',
+    prev: 'Previous',
+    next: 'Next',
+    notFoundTitle: 'No such docs page',
+    notFoundText:
+      'Nothing in the documentation lives at this address. The page may have been moved or renamed.',
+    suggestions: 'Closest pages',
+    home: 'Documentation home',
+  },
   notes: {
     title: 'Notes',
     search: 'Search the notes',
@@ -55,6 +67,23 @@ export const en = {
   },
   footer: {
     version: (v: string) => `fv ${v}`,
+    privacy: 'Privacy',
+    links: {
+      discord: 'Discord',
+      youtube: 'YouTube',
+      sdk: 'Bullet Hero SDK on GitHub',
+      docs: 'Documentation sources on GitHub',
+    },
     sourceCode: 'Source',
+  },
+  tags: {
+    empty: 'No pages carry this tag yet.',
+  },
+  pageMeta: {
+    edit: 'Edit on GitHub',
+  },
+  ui: {
+    language: 'Language',
+    clearSearch: 'Clear search',
   },
 }

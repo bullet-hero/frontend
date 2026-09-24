@@ -1,9 +1,9 @@
 import { useParams } from 'react-router'
 
 import { DocsTree } from '@/components/content/DocsTree'
-import { MarkdownPage } from '@/components/content/MarkdownPage'
+import { DocsArticle } from '@/components/docs/DocsArticle'
+import { DocsNotFound } from '@/components/docs/DocsNotFound'
 import { useContentEntry } from '@/content/useContentEntry'
-import { NotFoundPage } from './NotFoundPage'
 
 export function DocsPage() {
   const params = useParams()
@@ -13,13 +13,13 @@ export function DocsPage() {
   return (
     <div className="flex flex-col gap-8 lg:flex-row">
       <DocsTree />
-      <div className="min-w-0 flex-1">
-        {found ? (
-          <MarkdownPage entry={found.entry} isFallback={found.isFallback} />
-        ) : (
-          <NotFoundPage />
-        )}
-      </div>
+      {found ? (
+        <DocsArticle entry={found.entry} isFallback={found.isFallback} />
+      ) : (
+        <div className="min-w-0 flex-1">
+          <DocsNotFound slug={slug} />
+        </div>
+      )}
     </div>
   )
 }

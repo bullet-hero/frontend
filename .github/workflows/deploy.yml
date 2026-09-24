@@ -25,10 +25,27 @@ jobs:
 
     steps:
       # content/ is the bullet-hero-docs submodule; without it the site builds
-      # with no pages at all.
+      # with no pages at all. Full history, not the default depth 1: every page's
+      # "Updated" date and sitemap lastmod is its last commit in that repo, and a
+      # shallow clone would date every file to the one commit it holds.
+      # checkout passes fetch-depth to `git submodule update` as well, so 0 makes
+      # the submodule complete too; the next step still verifies that.
       - uses: actions/checkout@v5
         with:
           submodules: true
+          fetch-depth: 0
+
+      # The image build has neither git nor .git (see .dockerignore), so the
+      # content history is exported here and read by plugins/content-index.ts in
+      # its place. The git log arguments must match HISTORY_ARGS in that file.
+      - name: Export content history
+        run: |
+          set -euo pipefail
+          if [ "$(git -C content rev-parse --is-shallow-repository)" = true ]; then
+            git -C content fetch --unshallow
+          fi
+          git -C content -c core.quotepath=false log --format=date:%cs --name-only --no-renames > content-history.txt
+          echo "content history: $(grep -c '^date:' content-history.txt) commits"
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

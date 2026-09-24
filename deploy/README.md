@@ -45,7 +45,7 @@ package settings). The site holds no secrets, and it removes this token from the
 ### 2. The stack
 
 ```bash
-mkdir -p /srv/bullethero
+mkdir -p /srv/bullethero/files
 # copy deploy/compose.yaml there
 cd /srv/bullethero
 docker compose up -d
@@ -115,6 +115,22 @@ Push to `master`. The job lints, format-checks, builds, pushes `:<sha>` and `:la
 during which the host nginx answers 502 — acceptable for a static site; a reader who reloads sees the
 new page.
 
+## Publishing a game build
+
+Builds are not part of the image. The container mounts `/srv/bullethero/files` read-only at
+`/srv/files`, and its nginx serves that folder at `/files/` as attachments, revalidated on every
+request. The names are stable — the download page links to them — so a release is a copy, with no
+site deploy:
+
+```bash
+cp BulletHero.exe /srv/bullethero/files/bullet-hero-windows.exe
+cp BulletHero.apk /srv/bullethero/files/bullet-hero-android.apk
+curl -I https://bullethero.space/files/bullet-hero-android.apk   # 200, application/vnd.android.package-archive
+```
+
+Copy to a temporary name and `mv` into place if a download may be running during the upload: `mv`
+within one filesystem is atomic, `cp` over the live file is not.
+
 ## Rollback
 
 ```bash
@@ -128,7 +144,7 @@ Tags are git shas, so the tag _is_ the commit. The GHCR package page lists what 
 
 ```bash
 docker compose ps                                       # health column reads healthy
-curl -I https://bullethero.space/notes/welcome          # 302 to a language prefix
+curl -I https://bullethero.space/notes/cookie-policy          # 302 to a language prefix
 curl -I https://bullethero.space/en/does-not-exist      # 404, not 200
 echo | openssl s_client -connect bullethero.space:443 2>/dev/null | openssl x509 -noout -dates
 ```

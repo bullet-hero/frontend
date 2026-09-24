@@ -1,88 +1,13 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
-import { listSection, sortByOrder, type ContentEntry } from '@/content'
-import { splitPrefix } from '@/content/prefix'
+import type { ContentEntry } from '@/content'
+import { docsEntryAt, docsTree, folderLabel, itemsOf, type TreeFolder } from '@/content/docsTree'
 import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
 import { localePath } from '@/lib/paths'
-
-type TreeFolder = {
-  /** Folder name on disk, prefix included: `4_craft`. */
-  key: string
-  /** Language-less route of the folder: `/docs/editor/craft`. */
-  path: string
-  order: number
-  /** The folder's own `index.md`: its title labels the folder, so the label translates. */
-  index?: ContentEntry
-  pages: ContentEntry[]
-  folders: TreeFolder[]
-}
-
-type TreeItem = { kind: 'page'; entry: ContentEntry } | { kind: 'folder'; folder: TreeFolder }
-
-function humanize(segment: string): string {
-  return segment.replace(/[-_]/g, ' ').replace(/^./, (char) => char.toUpperCase())
-}
-
-function folderLabel(folder: TreeFolder): string {
-  return folder.index?.title ?? humanize(splitPrefix(folder.key).name)
-}
-
-// The tree mirrors the folder layout under content/<lang>/docs, so the author
-// arranges the sidebar by moving and renaming files rather than by editing a
-// nav config. Position comes from the `N_` prefix on every file and folder;
-// title breaks ties.
-
-/** Nests docs entries by their on-disk folders. */
-function buildTree(entries: ContentEntry[]): TreeFolder {
-  const root: TreeFolder = { key: '', path: '/docs', order: 0, pages: [], folders: [] }
-
-  for (const entry of entries) {
-    const segments = entry.slug.split('/')
-    const file = segments.pop()
-    let folder = root
-
-    for (const segment of segments) {
-      let child = folder.folders.find((candidate) => candidate.key === segment)
-      if (!child) {
-        child = {
-          key: segment,
-          path: `${folder.path}/${splitPrefix(segment).name}`,
-          order: splitPrefix(segment).order,
-          pages: [],
-          folders: [],
-        }
-        folder.folders.push(child)
-      }
-      folder = child
-    }
-
-    if (file === 'index' && folder !== root) folder.index = entry
-    else folder.pages.push(entry)
-  }
-
-  return root
-}
-
-function itemsOf(folder: TreeFolder): TreeItem[] {
-  const items: (TreeItem & { order: number; title: string })[] = [
-    ...folder.pages.map((entry) => ({
-      kind: 'page' as const,
-      entry,
-      order: entry.order,
-      title: entry.title,
-    })),
-    ...folder.folders.map((child) => ({
-      kind: 'folder' as const,
-      folder: child,
-      order: child.order,
-      title: folderLabel(child),
-    })),
-  ]
-  return items.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title))
-}
+import { ContentSearch } from './ContentSearch'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -203,23 +128,54 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
 
 function TreeBody() {
   const { lang } = useT()
-  const root = buildTree(sortByOrder(listSection(lang, 'docs')))
 
   return (
     <div className="space-y-1">
-      <TreeItems folder={root} depth={0} />
+      <TreeItems folder={docsTree(lang).root} depth={0} />
     </div>
   )
 }
 
+/**
+ * Scrolls the nav's active link into its visible band after every navigation.
+ * Element.scrollIntoView would also scroll every scrollable ancestor — the
+ * page included — so the offset is applied to the nav box alone.
+ */
+function useActiveLinkInView(pathname: string) {
+  const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const nav = ref.current
+    const link = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !link) return
+
+    const box = nav.getBoundingClientRect()
+    const item = link.getBoundingClientRect()
+    const pad = 8
+    if (item.top < box.top) nav.scrollBy({ top: item.top - box.top - pad })
+    else if (item.bottom > box.bottom) nav.scrollBy({ top: item.bottom - box.bottom + pad })
+  }, [pathname])
+
+  return ref
+}
+
+/** Strips the language segment and any trailing slash: `/en/docs/a/` -> `/docs/a`. */
+function docsPathOf(pathname: string): string {
+  return `/${pathname.split('/').filter(Boolean).slice(1).join('/')}`
+}
+
 // Two renderings of one tree. On a phone the sidebar would push the article
 // below the fold, so it collapses into a disclosure that closes itself on
-// navigation; from `lg` up it is a plain sticky column.
+// navigation; from `lg` up it is a sticky column whose tree scrolls on its own
+// when it is taller than the viewport. The search sits above the scrolling part
+// in both, so its results popup is never clipped by the nav's overflow box.
 
 /** Documentation navigation: a sticky column on desktop, a disclosure on phones. */
 export function DocsTree() {
-  const { t } = useT()
+  const { lang, t } = useT()
   const { pathname } = useLocation()
+  const navRef = useActiveLinkInView(pathname)
+  const current = docsEntryAt(lang, docsPathOf(pathname))
 
   return (
     <>
@@ -229,20 +185,30 @@ export function DocsTree() {
         aria-label={t.docs.title}
       >
         <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-control bg-bg-3 px-3 text-fg-2 transition-colors hover:bg-bg-hovered focus-visible:bg-bg-hovered focus-visible:outline-none">
-          <Icon name="chevron-right" className="transition-transform group-open:rotate-90" />
-          {t.docs.title}
+          <Icon
+            name="chevron-right"
+            className="shrink-0 transition-transform group-open:rotate-90"
+          />
+          <span className="truncate-line">{current?.title ?? t.docs.title}</span>
         </summary>
-        <nav className="p-2">
-          <TreeBody />
-        </nav>
+        <div className="space-y-3 p-2">
+          <ContentSearch section="docs" label={t.docs.search} hotkey />
+          <nav aria-label={t.docs.title}>
+            <TreeBody />
+          </nav>
+        </div>
       </details>
 
-      <nav
-        aria-label={t.docs.title}
-        className="hidden lg:sticky lg:top-8 lg:block lg:w-64 lg:shrink-0 lg:self-start"
-      >
-        <TreeBody />
-      </nav>
+      <div className="hidden lg:sticky lg:top-8 lg:flex lg:max-h-[calc(100dvh-4rem)] lg:w-64 lg:shrink-0 lg:flex-col lg:gap-3 lg:self-start">
+        <ContentSearch section="docs" label={t.docs.search} hotkey popup />
+        <nav
+          ref={navRef}
+          aria-label={t.docs.title}
+          className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]"
+        >
+          <TreeBody />
+        </nav>
+      </div>
     </>
   )
 }

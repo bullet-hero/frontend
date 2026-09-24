@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Content history exported by CI for the Docker build (see deploy.yml)
+content-history.txt

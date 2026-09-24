@@ -1,5 +1,6 @@
-import type { ComponentPropsWithoutRef } from 'react'
+import type { ComponentProps, ComponentPropsWithoutRef } from 'react'
 
+import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
 import { Icon } from './Icon'
 
@@ -17,7 +18,8 @@ export function SearchField({
   className,
   onClear,
   ...props
-}: ComponentPropsWithoutRef<'input'> & { onClear?: () => void }) {
+}: ComponentProps<'input'> & { onClear?: () => void }) {
+  const { t } = useT()
   const hasValue = typeof props.value === 'string' && props.value.length > 0
 
   return (
@@ -30,7 +32,7 @@ export function SearchField({
       {hasValue && onClear ? (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t.ui.clearSearch}
           onClick={onClear}
           className="absolute top-1/2 right-2 -translate-y-1/2 rounded-small p-1 text-fg-1 transition-colors hover:text-fg-2 focus-visible:text-fg-2 focus-visible:outline-none"
         >

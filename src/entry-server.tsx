@@ -1,9 +1,9 @@
 import { StrictMode } from 'react'
-import { renderToReadableStream } from 'react-dom/server'
+import { prerender } from 'react-dom/static'
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router'
 
 import { routes } from '@/app/routes'
-import { entries } from '@/content'
+import { allTags, entries, findEntry, hasTranslation, tagLabel, tagPath } from '@/content'
 import { en, LANGS, ru, type Lang } from '@/i18n'
 
 export { entries } from '@/content'
@@ -13,65 +13,80 @@ const dicts = { en, ru }
 
 /** Everything the prerender script needs about one page. */
 export type PageMeta = {
-  /** Canonical path including the language prefix. */
+  /** Path including the language prefix, where the HTML is written. */
   path: string
   lang: Lang
   title: string
   description: string
-  /** The same page in the other languages, for hreflang. */
+  /** The URL search engines should index: `path` itself, or the English
+      original when this language only shows it as a fallback. */
+  canonical: string
+  /** Every language that really has this page, this one included when it does. */
   alternates: { lang: Lang; path: string }[]
+  /** Open Graph type: docs and notes are articles, the rest is the site. */
+  ogType: 'article' | 'website'
+  /** `YYYY-MM-DD` of the last change, for the sitemap's `lastmod`. */
+  updated?: string
 }
 
 /** Static routes that exist in every language, independent of content. */
-const staticPaths = ['', 'docs', 'notes']
+const staticPaths = ['', '/docs', '/notes']
 
 // The prerenderer needs the very same route list the browser router uses, so it
 // is imported rather than restated. A page missing here would ship as an empty
 // shell that only fills in after hydration — exactly what prerendering is meant
 // to prevent.
+//
+// Every language gets every page, translated or not: an untranslated one
+// renders the English body with the "not translated" notice, exactly as the
+// client does. Without its own file nginx would answer 404 for it, so a shared
+// /ru/download link would break. Such a page points its canonical at the English
+// original and lists only real translations in hreflang, so search engines index
+// each text once.
 
 /** Every path to prerender, with the metadata its HTML head needs. */
 export function collectPages(): PageMeta[] {
   const pages: PageMeta[] = []
-  const paths = new Set<string>()
+  const paths = new Set<string>(staticPaths)
+  for (const entry of entries) paths.add(entry.path)
+  for (const tag of allTags()) paths.add(tagPath(tag))
 
-  for (const lang of LANGS) {
-    for (const path of staticPaths) {
-      paths.add(path ? `/${lang}/${path}` : `/${lang}`)
+  for (const languageless of paths) {
+    const backed = entries.some((entry) => entry.path === languageless)
+    // A page with no markdown behind it (home, a listing, a tag without its own
+    // file) is generated in every language, so every language really has it.
+    const real = backed ? LANGS.filter((lang) => hasTranslation(lang, languageless)) : [...LANGS]
+    const alternates = real.map((lang) => ({ lang, path: `/${lang}${languageless}` }))
+
+    for (const lang of LANGS) {
+      const found = findEntry(lang, languageless)
+      if (backed && !found) continue
+
+      const t = dicts[lang]
+      const full = `/${lang}${languageless}`
+      const entry = found?.entry
+      const [section] = languageless.split('/').filter(Boolean)
+      const heading = entry
+        ? entry.title
+        : section === 'docs'
+          ? t.docs.title
+          : section === 'notes'
+            ? t.notes.title
+            : section === 'tags'
+              ? tagLabel(lang, languageless.slice('/tags/'.length))
+              : undefined
+
+      pages.push({
+        path: full,
+        lang,
+        title: heading ? `${heading} — Bullet Hero` : 'Bullet Hero',
+        description: entry?.excerpt || t.home.tagline,
+        canonical: found?.isFallback ? found.entry.route : full,
+        alternates,
+        ogType: entry?.section === 'docs' || entry?.section === 'notes' ? 'article' : 'website',
+        updated: entry ? entry.updated || entry.date || undefined : undefined,
+      })
     }
-  }
-
-  for (const entry of entries) paths.add(entry.route)
-
-  for (const full of paths) {
-    const [, rawLang, ...rest] = full.split('/')
-    const lang = (rawLang ?? 'en') as Lang
-    const t = dicts[lang]
-    const languageless = `/${rest.join('/')}`.replace(/\/$/, '')
-
-    const entry = entries.find((item) => item.route === full)
-    const title = entry
-      ? `${entry.title} — Bullet Hero`
-      : rest[0] === 'docs'
-        ? `${t.docs.title} — Bullet Hero`
-        : rest[0] === 'notes'
-          ? `${t.notes.title} — Bullet Hero`
-          : 'Bullet Hero'
-
-    // Every page answers in every language — an untranslated one falls back to
-    // the English body with a notice — so each has a real hreflang sibling.
-    const alternates = LANGS.filter((other) => other !== lang).map((other) => ({
-      lang: other,
-      path: `/${other}${languageless}`,
-    }))
-
-    pages.push({
-      path: full,
-      lang,
-      title,
-      description: entry?.excerpt || t.home.tagline,
-      alternates,
-    })
   }
 
   return pages.sort((a, b) => a.path.localeCompare(b.path))
@@ -80,9 +95,11 @@ export function collectPages(): PageMeta[] {
 /**
  * Renders one route to HTML.
  *
- * Streaming, not `renderToString`: page bodies are lazily imported chunks, and
- * only a streaming renderer waits for suspended boundaries. `allReady` is what
- * turns "a spinner in every file" into the actual prose.
+ * `prerender`, not `renderToString` or a stream: page bodies are lazily
+ * imported chunks, and `prerender` waits for every suspended boundary. Chunk
+ * size is unbounded because React otherwise outlines any boundary over 12.8 KB -
+ * a long page would ship its fallback spinner plus a hidden copy of the prose
+ * that only a script swaps in, which is no prerender at all.
  */
 export async function render(path: string, origin: string): Promise<string> {
   const handler = createStaticHandler(routes)
@@ -94,13 +111,12 @@ export async function render(path: string, origin: string): Promise<string> {
   }
 
   const router = createStaticRouter(routes, context)
-  const stream = await renderToReadableStream(
+  const { prelude } = await prerender(
     <StrictMode>
       <StaticRouterProvider router={router} context={context} />
     </StrictMode>,
+    { progressiveChunkSize: Number.POSITIVE_INFINITY },
   )
 
-  await stream.allReady
-
-  return new Response(stream).text()
+  return new Response(prelude).text()
 }

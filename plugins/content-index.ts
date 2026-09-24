@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Root } from 'mdast'
 import GithubSlugger from 'github-slugger'
@@ -60,6 +61,69 @@ function toStringArray(value: unknown): string[] {
   return []
 }
 
+// `updated` comes from the content repo's history, read in ONE `git log` for
+// the whole tree rather than one spawn per file — a per-file spawn costs a
+// process for each of the hundreds of pages on every rebuild. The newest commit
+// comes first, so the first date seen for a path is its last change.
+//
+// The Docker build has neither git nor `.git` (both are kept out of the image),
+// so CI writes the very same log to HISTORY_FILE before `docker build`, and
+// that file is read instead. Without either, a page's `updated` is its `date`.
+
+/** Must match the `git log` invocation in `.github/workflows/deploy.yml`. */
+export const HISTORY_FILE = 'content-history.txt'
+const HISTORY_ARGS = [
+  '-c',
+  'core.quotepath=false',
+  'log',
+  '--format=date:%cs',
+  '--name-only',
+  '--no-renames',
+]
+
+/** Parses `git log --format=date:%cs --name-only` into path -> newest date. */
+function parseHistory(log: string): Map<string, string> {
+  const dates = new Map<string, string>()
+  let current = ''
+  for (const line of log.split(/\r?\n/)) {
+    const header = /^date:(\d{4}-\d{2}-\d{2})$/.exec(line)
+    if (header) current = header[1] ?? ''
+    else if (line && current && !dates.has(line)) dates.set(line, current)
+  }
+  return dates
+}
+
+/** Last-commit date per content file, from git or from CI's exported log. */
+function readHistory(root: string): Map<string, string> {
+  const contentDir = join(root, 'content')
+  try {
+    const shallow = execFileSync(
+      'git',
+      ['-C', contentDir, 'rev-parse', '--is-shallow-repository'],
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    ).trim()
+    // A shallow clone dates every file to its one commit, which is worse than
+    // the frontmatter date, so it is refused rather than trusted.
+    if (shallow === 'true') {
+      console.warn('[content] content/ is a shallow clone; `updated` falls back to `date`')
+      return new Map()
+    }
+    return parseHistory(
+      execFileSync('git', ['-C', contentDir, ...HISTORY_ARGS], {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }),
+    )
+  } catch {
+    const exported = join(root, HISTORY_FILE)
+    return existsSync(exported) ? parseHistory(readFileSync(exported, 'utf8')) : new Map()
+  }
+}
+
 function plainText(raw: string): string {
   return raw
     .replace(/^---[\s\S]*?---/, '')
@@ -83,7 +147,11 @@ export function contentIndex(): Plugin {
   // Anchors must be byte-identical to the ones rehype-slug writes on the
   // rendered headings, so the index computes them with the very same slugger
   // rather than with a lookalike regex.
-  function toEntry(file: ScannedFile, processor: MarkdownProcessor): ContentEntry {
+  function toEntry(
+    file: ScannedFile,
+    processor: MarkdownProcessor,
+    history: Map<string, string>,
+  ): ContentEntry {
     const raw = readFileSync(file.absPath, 'utf8')
     const { data, body } = readFrontmatter(raw)
     const tree = processor.runSync(processor.parse(raw)) as Root
@@ -113,6 +181,8 @@ export function contentIndex(): Plugin {
         ? data.title
         : (headings.find((heading) => heading.depth === 1)?.text ?? file.slug)
 
+    const date = typeof data.date === 'string' ? data.date : String(data.date ?? '')
+
     return {
       relPath: file.relPath,
       importPath: file.importPath,
@@ -122,7 +192,8 @@ export function contentIndex(): Plugin {
       path: file.path,
       route: file.route,
       title,
-      date: typeof data.date === 'string' ? data.date : String(data.date ?? ''),
+      date,
+      updated: history.get(file.relPath) ?? date,
       tags: toStringArray(data.tags),
       order: file.order,
       headings,
@@ -138,7 +209,8 @@ export function contentIndex(): Plugin {
 
     const processor = createProcessor(files, assets)
 
-    const entries = files.map((file) => toEntry(file, processor))
+    const history = readHistory(root)
+    const entries = files.map((file) => toEntry(file, processor, history))
 
     // Invert the link graph. Targets are language-less, so a link lands on the
     // sibling in the reader's own language when one exists and falls back to

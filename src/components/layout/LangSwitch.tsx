@@ -10,11 +10,11 @@ const labels: Record<Lang, string> = { en: 'EN', ru: 'RU' }
 
 /** Swaps segment 1 of the current path, keeping everything after it. */
 export function LangSwitch() {
-  const { lang } = useT()
+  const { lang, t } = useT()
   const { pathname, search, hash } = useLocation()
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Language">
+    <div className="flex items-center gap-1" role="group" aria-label={t.ui.language}>
       {LANGS.map((code) => (
         <Link
           key={code}

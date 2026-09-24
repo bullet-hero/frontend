@@ -9,6 +9,7 @@ import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NotePage } from '@/pages/NotePage'
 import { NotesIndexPage } from '@/pages/NotesIndexPage'
+import { TagPage } from '@/pages/TagPage'
 import { RootLayout } from './RootLayout'
 
 // The single declaration of the site's routes. `main.tsx` feeds this array to
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: 'docs/*', element: <DocsPage /> },
       { path: 'notes', element: <NotesIndexPage /> },
       { path: 'notes/:slug', element: <NotePage /> },
+      { path: 'tags/:tag', element: <TagPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
