@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, posix, relative, sep } from 'node:path'
 
+import { splitPrefix, stripPrefixes } from '../src/content/prefix.ts'
+
 export const CONTENT_DIR = 'content'
 export const LANGS = ['en', 'ru'] as const
 export const SECTIONS = ['docs', 'notes'] as const
@@ -17,13 +19,16 @@ export type ScannedFile = {
   importPath: string
   lang: ScanLang
   section: ScanSection
-  /** Path inside the section: `welcome`, `getting-started/installation`. */
+  /** Path inside the section as on disk: `welcome`, `1_game/1_installation`. */
   slug: string
-  /** Language-less route: `/notes/welcome`. The language prefix is added at
-      render time so one wiki-link target works from either translation. */
+  /** Language-less route: `/notes/welcome`, `/docs/game/installation`. The
+      language prefix is added at render time so one wiki-link target works
+      from either translation. */
   path: string
   /** Canonical route including the language: `/en/notes/welcome`. */
   route: string
+  /** Docs position from the `N_` name prefix; everything else sorts last. */
+  order: number
 }
 
 function walk(dir: string, match: (name: string) => boolean, out: string[] = []): string[] {
@@ -76,8 +81,15 @@ export function scanContent(root: string): ScannedFile[] {
 
     // `docs/index.md` is the section's own landing page, not a page called
     // "index": it answers at /docs, the same way a folder's index.md answers at
-    // that folder. Obsidian treats it the same way.
-    const trimmed = slug.replace(/(^|\/)index$/, '')
+    // that folder. Obsidian treats it the same way. A folder's index takes the
+    // folder's position, so the docs landing itself sorts first.
+    const segments = slug.split('/')
+    const own = segments.at(-1) === 'index' ? segments.at(-2) : segments.at(-1)
+    const order = section === 'docs' ? (own ? splitPrefix(own).order : 0) : Number.MAX_SAFE_INTEGER
+
+    // Only docs are ordered by prefix; notes sort by date and keep their names.
+    const routed = section === 'docs' ? stripPrefixes(slug) : slug
+    const trimmed = routed.replace(/(^|\/)index$/, '')
     const path =
       section === 'page'
         ? `/${trimmed || slug}`
@@ -94,7 +106,17 @@ export function scanContent(root: string): ScannedFile[] {
       slug,
       path,
       route: `/${lang}${path}`,
+      order,
     })
+  }
+
+  // Two files whose names differ only by prefix (`1_intro`, `2_intro`) would
+  // share one URL and one would silently vanish — say so instead.
+  const seen = new Map<string, string>()
+  for (const file of files) {
+    const other = seen.get(file.route)
+    if (other) console.warn(`[content] ${file.relPath} and ${other} both answer at ${file.route}`)
+    seen.set(file.route, file.relPath)
   }
 
   return files.sort((a, b) => a.relPath.localeCompare(b.relPath))

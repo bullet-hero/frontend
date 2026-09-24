@@ -14,6 +14,7 @@ import { defineConfig } from 'vite'
 
 import pkg from './package.json' with { type: 'json' }
 import { contentIndex } from './plugins/content-index.ts'
+import { remarkWikiAnchors } from './plugins/remark-wiki-anchors.ts'
 import { scanAssets, scanContent, wikiLinkConfig } from './plugins/content-scan.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -40,6 +41,7 @@ export default defineConfig({
           // Obsidian's ==highlight==, which GFM itself does not cover.
           remarkFlexibleMarkers,
           [wikiLink, wikiLinkConfig(content, assets)],
+          remarkWikiAnchors,
         ],
         rehypePlugins: [
           rehypeSlug,

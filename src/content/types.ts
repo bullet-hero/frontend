@@ -17,6 +17,7 @@ export type ContentEntry = {
   importPath: string
   lang: Lang
   section: EntrySection
+  /** Path inside the section as on disk, prefixes included: `1_game/1_installation`. */
   slug: string
   /** Language-less route: `/notes/welcome`. */
   path: string
@@ -26,6 +27,7 @@ export type ContentEntry = {
   /** `YYYY-MM-DD`, set when the file is created and editable afterwards. */
   date: string
   tags: string[]
+  /** Docs position from the `N_` name prefix (a folder's index takes the folder's). */
   order: number
   headings: Heading[]
   excerpt: string

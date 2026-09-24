@@ -1,6 +1,7 @@
 import { Suspense, use } from 'react'
 
 import { Spinner } from '@/components/ui/Spinner'
+import { Chip } from '@/components/ui/Text'
 import type { ContentEntry } from '@/content'
 import { loadBody } from '@/content/loaders'
 import { useT } from '@/i18n/useT'
@@ -33,10 +34,24 @@ type MarkdownPageProps = {
   isFallback?: boolean
 }
 
+// Docs tag every page with the audiences it is written for, so the reader sees
+// at a glance whether a page is for players, level authors or developers.
+
+function Tags({ tags }: { tags: string[] }) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-1">
+      {tags.map((tag) => (
+        <Chip key={tag}>{tag}</Chip>
+      ))}
+    </div>
+  )
+}
+
 export function MarkdownPage({ entry, isFallback = false }: MarkdownPageProps) {
   return (
     <article>
       {isFallback ? <FallbackNotice /> : null}
+      {entry.section === 'docs' && entry.tags.length > 0 ? <Tags tags={entry.tags} /> : null}
       <div className="markdown" lang={entry.lang}>
         <Suspense
           fallback={

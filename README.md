@@ -23,14 +23,15 @@ pnpm dev
 content/
   en/
     docs/index.md              -> /en/docs
-    docs/getting-started/…     -> /en/docs/getting-started/…
+    docs/1_game/index.md       -> /en/docs/game
+    docs/1_game/2_controls.md  -> /en/docs/game/controls   (N_ sets the sidebar order)
     notes/welcome.md           -> /en/notes/welcome
     download.md                -> /en/download
   ru/…                         same shape, Russian
   assets/                      images, embedded as ![[file.png]]
 ```
 
-Frontmatter is `title` and `date`, plus optional `tags` and `order`:
+Frontmatter is `title` and `date`, plus optional `tags`:
 
 ```markdown
 ---

@@ -13,6 +13,7 @@ import { parse as parseYaml } from 'yaml'
 
 import type { ContentEntry, ContentIndexData, Heading } from '../src/content/types.ts'
 import { scanAssets, scanContent, wikiLinkConfig, type ScannedFile } from './content-scan.ts'
+import { remarkWikiAnchors } from './remark-wiki-anchors.ts'
 
 export type { ContentEntry, Heading }
 
@@ -23,7 +24,6 @@ type Frontmatter = {
   title?: unknown
   date?: unknown
   tags?: unknown
-  order?: unknown
 }
 
 function createProcessor(files: ScannedFile[], assetList: ReturnType<typeof scanAssets>) {
@@ -32,6 +32,7 @@ function createProcessor(files: ScannedFile[], assetList: ReturnType<typeof scan
     .use(remarkFrontmatter)
     .use(remarkGfm)
     .use(wikiLink, wikiLinkConfig(files, assetList))
+    .use(remarkWikiAnchors)
 }
 
 type MarkdownProcessor = ReturnType<typeof createProcessor>
@@ -101,7 +102,9 @@ export function contentIndex(): Plugin {
       } else if (node.type === 'wikiLink') {
         const path = node.data?.path
         // An embed resolves to an asset URL, not to a page — not a link.
-        if (typeof path === 'string' && !path.startsWith('/content/')) outgoing.add(path)
+        // A link into a section is a link to its page; the anchor is not part of the route.
+        if (typeof path === 'string' && !path.startsWith('/content/'))
+          outgoing.add(path.replace(/#.*$/, ''))
       }
     })
 
@@ -121,7 +124,7 @@ export function contentIndex(): Plugin {
       title,
       date: typeof data.date === 'string' ? data.date : String(data.date ?? ''),
       tags: toStringArray(data.tags),
-      order: typeof data.order === 'number' ? data.order : Number.MAX_SAFE_INTEGER,
+      order: file.order,
       headings,
       excerpt: (paragraphs.find((text) => text.trim().length > 0) ?? '').slice(0, 200),
       words: body.split(/\s+/).filter(Boolean).length,

@@ -155,11 +155,18 @@ its commit, so new content reaches the site when the submodule pointer is bumped
 `submodules: true` and builds the Docker image from that local checkout.
 
 - Tags are plain `snake_case` words — no leading `#`, neither in frontmatter nor on screen.
-- Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags` and
-  `order`. Nothing else is read.
+- Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags`.
+  Nothing else is read. In docs, `tags` name the audiences a page is for and are shown on the page.
+- **Docs are ordered by an `N_` name prefix** on every file and folder (`2_editor/4_craft/3_difficulty-curve.md`);
+  `index.md` has none and takes its folder's position. The prefix never reaches a URL
+  (`/docs/editor/craft/difficulty-curve`, `src/content/prefix.ts`). Wiki-links use the full file name
+  (`[[3_difficulty-curve]]`). Notes are not prefixed — they sort by date.
+- The docs sidebar nests by folder; a folder is labelled by the `title` of its own `index.md`
+  (so it translates), falling back to the humanized folder name.
 - `[[wiki-links]]` resolve to a **language-less** path (`/notes/welcome`); the reader's language is
   applied at render time, so one piece of source text works from either translation.
-- `docs/index.md` is a section's landing page and answers at `/docs`, not `/docs/index`.
+- `docs/index.md` is a section's landing page and answers at `/docs`, not `/docs/index`; a folder's
+  `index.md` answers at that folder.
 - Images are Obsidian embeds — `![[placeholder.svg]]` — resolved against `content/assets/`.
 - A page with no translation falls back to English **and says so** on the page.
 - Unresolved wiki-links are printed as a build warning. That is the dangling-link report; keep it empty.
