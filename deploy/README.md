@@ -97,8 +97,10 @@ Push to `master`. The job lints, format-checks, builds, pushes `:<sha>` and `:la
 during which the host nginx answers 502 — acceptable for a static site; a reader who reloads sees the
 new page.
 
-Content reaches the site the same way: commit to [bullet-hero/docs](https://github.com/bullet-hero/docs),
-then bump the `content` submodule pointer here and push.
+Content deploys itself: a push to [bullet-hero/docs](https://github.com/bullet-hero/docs) `master`
+sends a `docs-updated` dispatch here (its `deploy-site.yml`, secret `FRONTEND_DISPATCH_TOKEN` — a
+fine-grained token on this repo only, Contents: read and write). Every deploy, whatever triggered it,
+builds the head of docs `master`, so a code push never rolls content back to the pinned pointer.
 
 ## Publishing a game build
 

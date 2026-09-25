@@ -148,11 +148,12 @@ folder is a valid Obsidian vault: open `content/` as the vault root and links re
 there and on the site.
 
 **`content/` is a git submodule** — [bullet-hero/docs](https://github.com/bullet-hero/docs),
-public docs driven by the community. Content edits are committed in that repo; this repo only pins
-its commit, so new content reaches the site when the submodule pointer is bumped here. Clone with
+public docs driven by the community. Content edits are committed in that repo. **Every deploy ships
+the head of docs `master`, not the pinned commit**: a push there sends `repository_dispatch`
+(`docs-updated`) to this repo's `deploy.yml`, which runs `git submodule update --remote content`
+before building. The pointer here only fixes what a local checkout builds. Clone with
 `git clone --recurse-submodules` (or run `git submodule update --init` afterwards) — without it
-`content/` is empty and the build produces a site with no pages. CI checks out with
-`submodules: true` and builds the Docker image from that local checkout.
+`content/` is empty and the build produces a site with no pages.
 
 - Tags are plain `snake_case` codes in frontmatter, never shown raw. **One page per tag**,
   `content/<lang>/tags/<code>.md`: `title` is the localized label, the first paragraph the one-line

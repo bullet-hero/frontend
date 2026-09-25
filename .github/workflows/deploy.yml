@@ -7,6 +7,10 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+  # Sent by bullet-hero/docs on every push to its master, so a docs change goes
+  # live without touching this repo.
+  repository_dispatch:
+    types: [docs-updated]
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
@@ -34,6 +38,16 @@ jobs:
         with:
           submodules: true
           fetch-depth: 0
+
+      # Every deploy ships the head of docs master, not the pinned submodule
+      # commit. Pinning would let a code push roll the site back to whatever
+      # content the pointer last named, undoing a deploy that docs triggered.
+      # The pointer here only fixes what a local checkout builds.
+      - name: Use the latest docs
+        run: |
+          set -euo pipefail
+          git submodule update --remote content
+          echo "content: $(git -C content log -1 --format='%h %cs %s')"
 
       # The image build has neither git nor .git (see .dockerignore), so the
       # content history is exported here and read by plugins/content-index.ts in
