@@ -310,7 +310,15 @@ export function contentIndex(): Plugin {
 
         const before = fileList
         cache = null
-        build()
+        // An editor saving through a temp file or a rename can remove a file
+        // between the scan and the read. The event for that removal follows and
+        // rebuilds again, so this pass is skipped rather than killing the server.
+        try {
+          build()
+        } catch (error) {
+          console.warn(`[content] index rebuild skipped: ${(error as Error).message}`)
+          return
+        }
 
         for (const [id, mod] of server.moduleGraph.idToModuleMap) {
           if (id.startsWith('\0virtual:bh-')) server.moduleGraph.invalidateModule(mod)
