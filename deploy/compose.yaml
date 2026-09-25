@@ -5,7 +5,7 @@
 # deploy job; `latest` is only the fallback for a manual first start.
 services:
   site:
-    image: ghcr.io/vertoker/bullet-hero-frontend:${SITE_TAG:-latest}
+    image: ghcr.io/bullet-hero/frontend:${SITE_TAG:-latest}
     container_name: bullethero-site
     restart: unless-stopped
     # Bound to the loopback: TLS and the public name belong to the host nginx,

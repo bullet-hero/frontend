@@ -1,7 +1,7 @@
-# bullet-hero-frontend
+# bullet-hero/frontend
 
 Companion website for **Bullet Hero** — a rhythm / bullet-hell hybrid built as an engine for the
-genre. The Unity client and the [SDK](https://github.com/vertoker/bullet-hero-sdk) live in their own
+genre. The Unity client and the [SDK](https://github.com/bullet-hero/sdk) live in their own
 repositories.
 
 The site is a landing page, user-facing documentation, public notes and documents, and a download

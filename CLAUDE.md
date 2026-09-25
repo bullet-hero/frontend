@@ -10,7 +10,7 @@ level browsing and sharing, player profiles, leaderboards, community.
 
 Keep the game's framing in mind: Bullet Hero is built as a **universal engine for the genre**, not as
 a single game, and its level/save data model is open-sourced at
-[bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk). The site consumes that same data
+[bullet-hero/sdk](https://github.com/bullet-hero/sdk). The site consumes that same data
 model — prefer generic, data-driven components over per-page special cases.
 
 **Current state: a working bilingual content site.** Landing page, `/docs` with a folder-shaped
@@ -147,7 +147,7 @@ for an already-installed dependency needs no ask.
 folder is a valid Obsidian vault: open `content/` as the vault root and links resolve the same way
 there and on the site.
 
-**`content/` is a git submodule** — [bullet-hero-docs](https://github.com/vertoker/bullet-hero-docs),
+**`content/` is a git submodule** — [bullet-hero/docs](https://github.com/bullet-hero/docs),
 public docs driven by the community. Content edits are committed in that repo; this repo only pins
 its commit, so new content reaches the site when the submodule pointer is bumped here. Clone with
 `git clone --recurse-submodules` (or run `git submodule update --init` afterwards) — without it
@@ -179,7 +179,7 @@ its commit, so new content reaches the site when the submodule pointer is bumped
   `rel=canonical` to the English URL and hreflang listing only real translations; the sitemap lists
   only real translations.
 - Docs and notes end with "Updated <date>" and an "Edit on GitHub" link to the file in
-  bullet-hero-docs. `updated` is the file's last commit in the submodule — one `git log` pass in
+  bullet-hero/docs. `updated` is the file's last commit in the submodule — one `git log` pass in
   `plugins/content-index.ts`, frontmatter `date` as fallback — and is also the sitemap `lastmod`. The
   Docker build has no git, so CI exports that log to `content-history.txt` first (`deploy.yml`, full
   history via `fetch-depth: 0`); keep the two `git log` invocations identical.
@@ -191,8 +191,8 @@ its commit, so new content reaches the site when the submodule pointer is bumped
 the wiki-link plugin takes its file list when the MDX plugin is constructed.
 
 Game builds are **not** hosted here: every public build is a release of
-[bullet-hero-releases](https://github.com/vertoker/bullet-hero-releases) (which also takes players'
-issues about the game; SDK issues go to bullet-hero-sdk). `download.md` links to
+[bullet-hero/releases](https://github.com/bullet-hero/releases) (which also takes players'
+issues about the game; SDK issues go to bullet-hero/sdk). `download.md` links to
 `releases/latest/download/<asset>`, so asset names must stay `bullet-hero-windows.exe`,
 `bullet-hero-windows.zip`, `bullet-hero-android.apk`.
 

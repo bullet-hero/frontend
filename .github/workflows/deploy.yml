@@ -24,7 +24,7 @@ jobs:
       packages: write
 
     steps:
-      # content/ is the bullet-hero-docs submodule; without it the site builds
+      # content/ is the bullet-hero/docs submodule; without it the site builds
       # with no pages at all. Full history, not the default depth 1: every page's
       # "Updated" date and sitemap lastmod is its last commit in that repo, and a
       # shallow clone would date every file to the one commit it holds.

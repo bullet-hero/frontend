@@ -118,7 +118,7 @@ new page.
 ## Publishing a game build
 
 Builds never touch this server. Every public build is a release of
-[bullet-hero-releases](https://github.com/vertoker/bullet-hero-releases), and the download page links
+[bullet-hero/releases](https://github.com/bullet-hero/releases), and the download page links
 to `releases/latest/download/<asset>`, so a new release needs no site deploy as long as the asset
 names stay `bullet-hero-windows.exe`, `bullet-hero-windows.zip` and `bullet-hero-android.apk`.
 

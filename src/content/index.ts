@@ -105,5 +105,5 @@ function sortByTree(list: ContentEntry[]): ContentEntry[] {
 
 /** Public source of a page, open for anyone to propose an edit. */
 export function editUrl(entry: ContentEntry): string {
-  return `https://github.com/vertoker/bullet-hero-docs/edit/master/${entry.relPath}`
+  return `https://github.com/bullet-hero/docs/edit/master/${entry.relPath}`
 }
