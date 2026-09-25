@@ -3,7 +3,8 @@ import { prerender } from 'react-dom/static'
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router'
 
 import { routes } from '@/app/routes'
-import { allTags, entries, findEntry, hasTranslation, tagLabel, tagPath } from '@/content'
+import { allTags, entries, findEntry, hasTranslation, tagPath } from '@/content'
+import { pageTitle } from '@/content/title'
 import { dicts, LANGS, type Lang } from '@/i18n'
 
 export { entries } from '@/content'
@@ -63,21 +64,11 @@ export function collectPages(): PageMeta[] {
       const t = dicts[lang]
       const full = `/${lang}${languageless}`
       const entry = found?.entry
-      const [section] = languageless.split('/').filter(Boolean)
-      const heading = entry
-        ? entry.title
-        : section === 'docs'
-          ? t.docs.title
-          : section === 'notes'
-            ? t.notes.title
-            : section === 'tags'
-              ? tagLabel(lang, languageless.slice('/tags/'.length))
-              : undefined
 
       pages.push({
         path: full,
         lang,
-        title: heading ? `${heading} — Bullet Hero` : 'Bullet Hero',
+        title: pageTitle(lang, languageless),
         description: entry?.excerpt || t.home.tagline,
         canonical: found?.isFallback ? found.entry.route : full,
         alternates,

@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { Outlet, useParams } from 'react-router'
+import { Outlet, useLocation, useParams } from 'react-router'
 
 import { CookieBanner } from '@/components/consent/CookieBanner'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { pageTitle } from '@/content/title'
 import { dicts, isLang, type Lang } from '@/i18n'
 import { LangContext } from '@/i18n/LangContext'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -17,10 +18,19 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 /** Validates `:lang`, provides the dictionary, and wraps every page in chrome. */
 export function RootLayout() {
   const { lang: raw } = useParams()
+  const { pathname } = useLocation()
 
   useEffect(() => {
     if (isLang(raw)) document.documentElement.lang = raw
   }, [raw])
+
+  // The prerendered head only titles the page a visit starts on; every later
+  // client-side navigation retitles the tab here.
+  useEffect(() => {
+    if (!isLang(raw)) return
+    const rest = pathname.slice(`/${raw}`.length).replace(/\/+$/, '')
+    document.title = pageTitle(raw, rest)
+  }, [raw, pathname])
 
   if (!isLang(raw)) return <NotFoundPage />
 
