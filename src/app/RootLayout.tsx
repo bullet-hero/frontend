@@ -4,11 +4,9 @@ import { Outlet, useParams } from 'react-router'
 import { CookieBanner } from '@/components/consent/CookieBanner'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
-import { en, isLang, ru, type Lang } from '@/i18n'
+import { dicts, isLang, type Lang } from '@/i18n'
 import { LangContext } from '@/i18n/LangContext'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-
-const dicts = { en, ru }
 
 // An unknown :lang is a 404, never a redirect to a known one. Redirecting would
 // turn every typo into a silent rewrite and, worse, could bounce a crawler

@@ -1,12 +1,10 @@
 import { Link, useLocation } from 'react-router'
 
-import { LANGS, type Lang } from '@/i18n'
+import { dicts, LANGS } from '@/i18n'
 import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
 import { storeLang } from '@/lib/cookies'
 import { swapLang } from '@/lib/paths'
-
-const labels: Record<Lang, string> = { en: 'EN', ru: 'RU' }
 
 /** Swaps segment 1 of the current path, keeping everything after it. */
 export function LangSwitch() {
@@ -29,7 +27,9 @@ export function LangSwitch() {
               : 'text-fg-1 hover:bg-bg-hovered hover:text-fg-2 focus-visible:bg-bg-hovered',
           )}
         >
-          {labels[code]}
+          <abbr title={dicts[code].meta.name} className="no-underline">
+            {code.toUpperCase()}
+          </abbr>
         </Link>
       ))}
     </div>

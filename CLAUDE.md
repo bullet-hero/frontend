@@ -196,6 +196,24 @@ issues about the game; SDK issues go to bullet-hero/sdk). `download.md` links to
 `releases/latest/download/<asset>`, so asset names must stay `bullet-hero-windows.exe`,
 `bullet-hero-windows.zip`, `bullet-hero-android.apk`.
 
+## Site strings
+
+The UI strings are **not** in this repo: they live in `content/frontend/<lang>.yaml` (the docs repo),
+so a translator adds a whole language without touching closed code. `plugins/i18n.ts` reads them,
+validates every language against `en.yaml` (unknown key, changed `{placeholder}` or missing plural
+form = error; missing key = warning plus the English string) and serves them as `virtual:bh-i18n`.
+`src/i18n/index.ts` compiles `{name}` strings into `(vars) => string` and `one`/`few`/`many`/`other`
+maps into `(count) => string` via `Intl.PluralRules` with the file's `meta.locale`.
+
+- **`LANGS` is the list of yaml files**, English first — routes, prerender, sitemap, the content scan
+  and the language switch all follow it. Nothing hardcodes `'en' | 'ru'` except `DEFAULT_LANG`.
+- **Types are generated**: `scripts/i18n.ts` (first step of `build` / `build:client`, and the plugin in
+  dev) writes `src/i18n/dict.generated.ts` (`Lang`, `Dict` from `en.yaml`) and `nginx.langs.conf` (the
+  language `map` blocks, copied into the image as `conf.d/00-langs.conf`). Both are gitignored — run
+  `node scripts/i18n.ts` after a fresh clone before `tsc -b` in an editor.
+- A new UI string = a key in `content/frontend/en.yaml` **and** `ru.yaml` (docs repo) plus the code
+  that reads it; the two repos land together.
+
 ## Verification
 
 There is no test suite, so verification is `pnpm lint` + `pnpm build` (the build is the typecheck) —

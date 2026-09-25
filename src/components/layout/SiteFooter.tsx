@@ -36,7 +36,7 @@ export function SiteFooter() {
               </li>
             ))}
           </ul>
-          <span className="text-fg-1">{t.footer.version(__APP_VERSION__)}</span>
+          <span className="text-fg-1">{t.footer.version({ version: __APP_VERSION__ })}</span>
         </div>
       </div>
     </footer>

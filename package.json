@@ -9,13 +9,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/prerender.ts && node scripts/precompress.ts",
+    "build": "node scripts/i18n.ts && tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/prerender.ts && node scripts/precompress.ts",
     "clean": "node -e \"const fs=require('node:fs');['dist','node_modules/.tmp'].forEach(p=>fs.rmSync(p,{recursive:true,force:true}))\"",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview",
-    "build:client": "tsc -b && vite build"
+    "build:client": "node scripts/i18n.ts && tsc -b && vite build"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

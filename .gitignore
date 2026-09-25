@@ -25,3 +25,7 @@ dist-ssr
 
 # Content history exported by CI for the Docker build (see deploy.yml)
 content-history.txt
+
+# Generated from content/frontend/*.yaml by scripts/i18n.ts
+src/i18n/dict.generated.ts
+nginx.langs.conf

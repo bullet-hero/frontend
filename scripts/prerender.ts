@@ -14,7 +14,7 @@ const SERVER_ENTRY = join(process.cwd(), DIST, 'server', 'entry-server.js')
 // compiled by the node tsconfig, which has no JSX and resolves modules the Node
 // way, and importing across that boundary drags the whole client program into
 // it. The shape is the contract between the two — keep them in step.
-type Lang = 'en' | 'ru'
+type Lang = string
 
 type PageMeta = {
   path: string
@@ -31,6 +31,8 @@ type PageMeta = {
 const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' }
 
 type ServerModule = {
+  /** Every language with a strings file, English first. */
+  LANGS: readonly Lang[]
   render: (path: string, origin: string) => Promise<string>
   collectPages: () => PageMeta[]
 }
@@ -141,7 +143,7 @@ async function main() {
   // A 404 per language: nginx serves it for anything under /<lang>/ that has no
   // prerendered file, so the shell it falls back to must already speak the
   // right language.
-  for (const lang of ['en', 'ru']) {
+  for (const lang of server.LANGS) {
     const notFound = pages.find((page) => page.path === `/${lang}`)
     if (!notFound) continue
 

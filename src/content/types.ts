@@ -1,4 +1,6 @@
-export type Lang = 'en' | 'ru'
+import type { Lang } from '../i18n/dict.generated.ts'
+
+export type { Lang }
 export type Section = 'docs' | 'notes'
 /**
  * `page` is a standalone file such as `download.md`, outside any section.

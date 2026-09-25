@@ -4,12 +4,10 @@ import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'r
 
 import { routes } from '@/app/routes'
 import { allTags, entries, findEntry, hasTranslation, tagLabel, tagPath } from '@/content'
-import { en, LANGS, ru, type Lang } from '@/i18n'
+import { dicts, LANGS, type Lang } from '@/i18n'
 
 export { entries } from '@/content'
 export { LANGS } from '@/i18n'
-
-const dicts = { en, ru }
 
 /** Everything the prerender script needs about one page. */
 export type PageMeta = {

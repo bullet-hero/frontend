@@ -1,6 +1,4 @@
-import type { Lang } from '@/i18n'
-
-const LOCALES: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU' }
+import { dicts, type Lang } from '@/i18n'
 
 /**
  * `2026-09-25` -> `September 25, 2026` / `25 сентября 2026 г.`. Pinned to UTC:
@@ -10,5 +8,8 @@ const LOCALES: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU' }
 export function formatDate(lang: Lang, isoDate: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return isoDate
-  return new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'long', timeZone: 'UTC' }).format(date)
+  return new Intl.DateTimeFormat(dicts[lang].meta.locale, {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(date)
 }

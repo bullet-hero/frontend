@@ -21,6 +21,14 @@ declare module 'virtual:bh-content' {
   export const backlinks: Record<string, string[]>
 }
 
+declare module 'virtual:bh-i18n' {
+  /** Codes of the languages that have a strings file, English first. */
+  export const LANGS: string[]
+  export const DEFAULT_LANG: string
+  /** Validated, English-backfilled string trees; `src/i18n` compiles them into `Dict`. */
+  export const raw: Record<string, unknown>
+}
+
 declare module 'virtual:bh-search/*' {
   export const corpus: { route: string; text: string }[]
 }

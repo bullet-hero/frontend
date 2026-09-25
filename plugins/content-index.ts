@@ -186,7 +186,8 @@ export function contentIndex(): Plugin {
     return {
       relPath: file.relPath,
       importPath: file.importPath,
-      lang: file.lang,
+      // scanContent keeps only languages with a strings file - the set `Lang` is generated from.
+      lang: file.lang as ContentEntry['lang'],
       section: file.section,
       slug: file.slug,
       path: file.path,

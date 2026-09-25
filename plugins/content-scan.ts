@@ -2,14 +2,15 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, posix, relative, sep } from 'node:path'
 
 import { splitPrefix, stripPrefixes } from '../src/content/prefix.ts'
+import { scanLangs } from './i18n.ts'
 
 export const CONTENT_DIR = 'content'
-export const LANGS = ['en', 'ru'] as const
 /** `tags` is a section on disk but not a listing: one file per tag code
     (`tags/level_author.md`) holds the tag's localized label and description. */
 export const SECTIONS = ['docs', 'notes', 'tags'] as const
 
-export type ScanLang = (typeof LANGS)[number]
+/** A language code; the set comes from the strings files in `content/frontend/` (see `scanLangs`). */
+export type ScanLang = string
 export type ScanSection = (typeof SECTIONS)[number] | 'page'
 
 export type ScannedFile = {
@@ -53,10 +54,6 @@ export function scanAssets(root: string): { relPath: string; absPath: string; ur
   })
 }
 
-function isLang(value: string): value is ScanLang {
-  return (LANGS as readonly string[]).includes(value)
-}
-
 function isSection(value: string): value is (typeof SECTIONS)[number] {
   return (SECTIONS as readonly string[]).includes(value)
 }
@@ -70,12 +67,13 @@ function isSection(value: string): value is (typeof SECTIONS)[number] {
 export function scanContent(root: string): ScannedFile[] {
   const base = join(root, CONTENT_DIR)
   const files: ScannedFile[] = []
+  const langs = new Set(scanLangs(root))
 
   for (const absPath of walk(base, (name) => name.endsWith('.md'))) {
     const relPath = relative(base, absPath).split(sep).join(posix.sep)
     const parts = relPath.replace(/\.md$/, '').split('/')
     const [lang, ...rest] = parts
-    if (!lang || !isLang(lang) || rest.length === 0) continue
+    if (!lang || !langs.has(lang) || rest.length === 0) continue
 
     const section: ScanSection = isSection(rest[0] ?? '') ? (rest[0] as ScanSection) : 'page'
     const slug = section === 'page' ? rest.join('/') : rest.slice(1).join('/')

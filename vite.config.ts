@@ -14,6 +14,7 @@ import { defineConfig } from 'vite'
 
 import pkg from './package.json' with { type: 'json' }
 import { contentIndex } from './plugins/content-index.ts'
+import { i18n } from './plugins/i18n.ts'
 import { remarkWikiAnchors } from './plugins/remark-wiki-anchors.ts'
 import { remarkWikiTitles } from './plugins/remark-wiki-titles.ts'
 import { scanAssets, scanContent, wikiLinkConfig } from './plugins/content-scan.ts'
@@ -70,6 +71,7 @@ export default defineConfig({
     react({ include: /\.(jsx|tsx|md)$/ }),
     tailwindcss(),
     contentIndex(),
+    i18n(),
   ],
   resolve: {
     alias: {
