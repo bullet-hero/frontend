@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -26,6 +27,13 @@ type PageMeta = {
   ogType: 'article' | 'website'
   updated?: string
 }
+
+/**
+ * Link previews (Discord, Telegram, ...) cache the image by its URL, so a
+ * replaced og.png would never show up under the old one. The content hash in
+ * the query changes exactly when the file does.
+ */
+const OG_IMAGE = `/og.png?v=${createHash('sha256').update(readFileSync('public/og.png')).digest('hex').slice(0, 8)}`
 
 /** Open Graph wants a territory, not a bare language. */
 const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' }
@@ -58,7 +66,7 @@ function head(page: PageMeta): string {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${ORIGIN}/og.png" />`,
+    `<meta property="og:image" content="${ORIGIN}${OG_IMAGE}" />`,
     `<meta property="og:locale" content="${OG_LOCALES[page.lang]}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ]
