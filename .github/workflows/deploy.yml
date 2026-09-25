@@ -28,25 +28,21 @@ jobs:
       packages: write
 
     steps:
-      # content/ is the bullet-hero/docs submodule; without it the site builds
-      # with no pages at all. Full history, not the default depth 1: every page's
-      # "Updated" date and sitemap lastmod is its last commit in that repo, and a
-      # shallow clone would date every file to the one commit it holds.
-      # checkout passes fetch-depth to `git submodule update` as well, so 0 makes
-      # the submodule complete too; the next step still verifies that.
       - uses: actions/checkout@v5
-        with:
-          submodules: true
-          fetch-depth: 0
 
-      # Every deploy ships the head of docs master, not the pinned submodule
-      # commit. Pinning would let a code push roll the site back to whatever
-      # content the pointer last named, undoing a deploy that docs triggered.
-      # The pointer here only fixes what a local checkout builds.
+      # content/ is the bullet-hero/docs submodule; without it the site builds
+      # with no pages at all. Every deploy ships the head of docs master, not the
+      # pinned submodule commit: pinning would let a code push roll the site back
+      # to whatever content the pointer last named, undoing a deploy that docs
+      # triggered. So checkout leaves the submodule alone — fetching the pinned
+      # commit fails outright when it was never pushed — and --remote clones the
+      # branch head instead. The pointer here only fixes what a local checkout
+      # builds. The clone is full, not shallow: every page's "Updated" date and
+      # sitemap lastmod is its last commit in that repo; the next step verifies.
       - name: Use the latest docs
         run: |
           set -euo pipefail
-          git submodule update --remote content
+          git submodule update --init --remote content
           echo "content: $(git -C content log -1 --format='%h %cs %s')"
 
       # The image build has neither git nor .git (see .dockerignore), so the

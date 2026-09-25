@@ -150,8 +150,9 @@ there and on the site.
 **`content/` is a git submodule** — [bullet-hero/docs](https://github.com/bullet-hero/docs),
 public docs driven by the community. Content edits are committed in that repo. **Every deploy ships
 the head of docs `master`, not the pinned commit**: a push there sends `repository_dispatch`
-(`docs-updated`) to this repo's `deploy.yml`, which runs `git submodule update --remote content`
-before building. The pointer here only fixes what a local checkout builds. Clone with
+(`docs-updated`) to this repo's `deploy.yml`, which checks out without submodules and runs
+`git submodule update --init --remote content` before building. The pointer here only fixes what a
+local checkout builds, so an unpushed pointer never breaks CI. Clone with
 `git clone --recurse-submodules` (or run `git submodule update --init` afterwards) — without it
 `content/` is empty and the build produces a site with no pages.
 
