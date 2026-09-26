@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { Chip } from '@/components/ui/Text'
 import type { ContentEntry } from '@/content'
 import { useT } from '@/i18n/useT'
-import { localePath } from '@/lib/paths'
 import { TagChip } from './TagChip'
 
 // The card is not one big link: its tag chips are links of their own,
@@ -20,7 +19,7 @@ function EntryCard({ entry, showDate }: { entry: ContentEntry; showDate: boolean
     <li className="relative rounded-control bg-bg-2 p-4 transition-colors hover:bg-bg-hovered has-focus-visible:bg-bg-hovered">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Link
-          to={localePath(lang, entry.path)}
+          to={entry.path}
           className="font-bold text-fg-3 after:absolute after:inset-0 after:rounded-control focus-visible:outline-none"
         >
           {entry.title}

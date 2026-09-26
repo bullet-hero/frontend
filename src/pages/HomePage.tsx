@@ -5,7 +5,6 @@ import logo from '@/assets/logo.png'
 import { SectionHeading } from '@/components/ui/Text'
 import { tagLabel, tagPath } from '@/content'
 import { useT } from '@/i18n/useT'
-import { localePath } from '@/lib/paths'
 
 export function HomePage() {
   const { lang, t } = useT()
@@ -20,13 +19,13 @@ export function HomePage() {
         <p className="max-w-[60ch] text-lg">{t.home.tagline}</p>
         <div className="flex flex-wrap items-center gap-gutter">
           <Link
-            to={localePath(lang, 'download')}
+            to="/download"
             className="inline-flex h-10 items-center rounded-control border-2 border-btn-bg-focused bg-btn-bg-focused px-4 text-fg-3 transition-colors hover:border-accent hover:bg-accent focus-visible:border-fg-3 focus-visible:outline-none"
           >
             {t.home.play}
           </Link>
           <Link
-            to={localePath(lang, 'docs')}
+            to="/docs"
             className="inline-flex h-10 items-center rounded-control border-2 border-btn-bg bg-btn-bg px-4 text-btn-fg transition-colors hover:border-btn-bg-hovered hover:bg-btn-bg-hovered hover:text-fg-2 focus-visible:border-btn-bg-focused focus-visible:outline-none"
           >
             {t.home.readDocs}
@@ -49,7 +48,7 @@ export function HomePage() {
               <h3 className="text-lg font-bold text-fg-3">{pitch.title}</h3>
               <p className="flex-1">{pitch.body}</p>
               <Link
-                to={localePath(lang, tagPath(role))}
+                to={tagPath(role)}
                 className="self-start text-link underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
               >
                 {t.home.start} →

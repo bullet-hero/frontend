@@ -5,7 +5,6 @@ import { findEntry } from '@/content'
 import { useT } from '@/i18n/useT'
 import type { Lang } from '@/i18n'
 import { cn } from '@/lib/cn'
-import { localePath } from '@/lib/paths'
 
 type MdLinkProps = ComponentPropsWithoutRef<'a'> & {
   /** Set by `remarkWikiTitles` on an alias-less wiki-link: label it with the target's title. */
@@ -49,7 +48,7 @@ export function MdLink({
   if (href.startsWith('/')) {
     const label = autoTitle === undefined ? undefined : wikiTitle(lang, href, heading)
     return (
-      <Link to={localePath(lang, href)} className={cn('text-link hover:underline', className)} {...props}>
+      <Link to={href} className={cn('text-link hover:underline', className)} {...props}>
         {label ?? children}
       </Link>
     )

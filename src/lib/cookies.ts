@@ -54,21 +54,40 @@ export const consentStore = {
 export function setConsent(consent: 'accepted' | 'declined') {
   write(CONSENT_COOKIE, consent === 'accepted' ? '1' : '0')
   if (consent === 'declined') remove(LANG_COOKIE)
+  else {
+    const lang = getStoredLang()
+    if (lang) write(LANG_COOKIE, lang)
+  }
   for (const listener of listeners) listener()
 }
 
+// The language is the reader's setting now that addresses carry none. The
+// cookie is what nginx reads to pick which prerendered file answers a bare
+// address, so it is the real store, but only once consent is given. Without
+// consent the choice still holds for the tab through sessionStorage, and the
+// client reapplies it over whatever language nginx guessed.
+
+const SESSION_LANG = 'bh-lang'
+
+/** The language the reader chose: this tab's choice first, then the cookie. */
 export function getStoredLang(): Lang | undefined {
+  let session: string | undefined
+  try {
+    session = sessionStorage.getItem(SESSION_LANG) ?? undefined
+  } catch {
+    // Storage blocked: only the cookie is left.
+  }
+  if (isLang(session)) return session
   const value = read(LANG_COOKIE)
   return isLang(value) ? value : undefined
 }
 
-// Without consent the language still works for the current visit — it just is
-// not persisted, so the next visit falls back to Accept-Language. nginx reads
-// this cookie to redirect a prefix-less URL, which is why it is a cookie rather
-// than localStorage.
-
-/** Persists the chosen language, but only once consent has been given. */
+/** Remembers the chosen language for this tab, and in the cookie once consent is given. */
 export function storeLang(lang: Lang) {
-  if (getConsent() !== 'accepted') return
-  write(LANG_COOKIE, lang)
+  try {
+    sessionStorage.setItem(SESSION_LANG, lang)
+  } catch {
+    // Storage blocked: the choice lasts until the page is reloaded.
+  }
+  if (getConsent() === 'accepted') write(LANG_COOKIE, lang)
 }

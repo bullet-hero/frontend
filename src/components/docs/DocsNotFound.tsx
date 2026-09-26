@@ -8,7 +8,6 @@ import { stripPrefixes } from '@/content/prefix'
 import { tokenize } from '@/content/search'
 import type { Lang } from '@/i18n'
 import { useT } from '@/i18n/useT'
-import { localePath } from '@/lib/paths'
 
 function words(value: string): string[] {
   return tokenize(value.replace(/[/_\-.]+/g, ' '))
@@ -59,7 +58,7 @@ export function DocsNotFound({ slug }: { slug: string }) {
             {pages.map((entry) => (
               <li key={entry.route}>
                 <Link
-                  to={localePath(lang, entry.path)}
+                  to={entry.path}
                   className="block rounded-small bg-bg-3 px-3 py-2 text-fg-2 transition-colors hover:bg-bg-hovered focus-visible:bg-bg-hovered focus-visible:outline-none"
                 >
                   {entry.title}
@@ -71,10 +70,7 @@ export function DocsNotFound({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      <Link
-        to={localePath(lang, '/docs')}
-        className="inline-block text-link transition-colors hover:underline"
-      >
+      <Link to="/docs" className="inline-block text-link transition-colors hover:underline">
         {t.docsNav.home}
       </Link>
     </section>

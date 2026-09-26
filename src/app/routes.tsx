@@ -1,7 +1,5 @@
-import { Navigate, type RouteObject } from 'react-router'
+import type { RouteObject } from 'react-router'
 
-import { DEFAULT_LANG } from '@/i18n'
-import { localePath } from '@/lib/paths'
 import { DocsIndexPage } from '@/pages/DocsIndexPage'
 import { DocsPage } from '@/pages/DocsPage'
 import { DownloadPage } from '@/pages/DownloadPage'
@@ -16,14 +14,13 @@ import { RootLayout } from './RootLayout'
 // createBrowserRouter and the prerender script feeds the very same array to a
 // static handler, so the two can never drift apart.
 //
-// A bare path with no language prefix is redirected by nginx in production;
-// the `/` entry below is only the client-side safety net for dev and for a
-// hard navigation that somehow skips the server rule.
+// Paths carry no language: it lives in LangProvider, above the router. A
+// prefixed address is split before the router ever sees it (`main.tsx` in the
+// browser, the prerender passes the bare path), so `/ru/...` needs no route.
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <Navigate to={localePath(DEFAULT_LANG)} replace /> },
   {
-    path: '/:lang',
+    path: '/',
     element: <RootLayout />,
     children: [
       { index: true, element: <HomePage /> },
@@ -36,5 +33,4 @@ export const routes: RouteObject[] = [
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-  { path: '*', element: <Navigate to={localePath(DEFAULT_LANG)} replace /> },
 ]

@@ -159,7 +159,7 @@ local checkout builds, so an unpushed pointer never breaks CI. Clone with
 - Tags are plain `snake_case` codes in frontmatter, never shown raw. **One page per tag**,
   `content/<lang>/tags/<code>.md`: `title` is the localized label, the first paragraph the one-line
   description. Every chip (`TagChip`) shows that label (reader's language → en → humanized code) and
-  links to `/<lang>/tags/<code>` — the tag page plus every doc/note carrying it. `tags` is a scanned
+  links to `/tags/<code>` — the tag page plus every doc/note carrying it. `tags` is a scanned
   section but never listed or searched; `[[player]]` links to a tag page like any other file.
 - Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags`.
   Nothing else is read. In docs, `tags` name the audiences a page is for and are shown on the page.
@@ -197,6 +197,24 @@ Game builds are **not** hosted here: every public build is a release of
 issues about the game; SDK issues go to bullet-hero/sdk). `download.md` links to
 `releases/latest/download/<asset>`, so asset names must stay `bullet-hero-windows.exe`,
 `bullet-hero-windows.zip`, `bullet-hero-android.apk`.
+
+## Language and addresses
+
+**Addresses carry no language.** `/docs/editor` is the one link for every reader; the language is a
+setting — `LangProvider` (`src/i18n/LangProvider.tsx`) holds it above the router, and `LangSwitch`
+changes it in place without touching the address. It is remembered in sessionStorage for the tab and
+in the `bh_lang` cookie once consent is given.
+
+- **A prefixed address forces a language.** `/ru/docs/editor` stores `ru` and `main.tsx` rewrites the
+  address bar to `/docs/editor` before the router starts, so routes never see a prefix and a copied
+  link is always bare. Old `/ru/...` links keep working.
+- **nginx answers a bare address with no redirect** from `/<lang>/<path>/index.html` — cookie, then
+  Accept-Language, then English (`$bh_lang`), with `Vary: Cookie, Accept-Language`. The prefixed file
+  is served as is. The 404 shell follows the prefix, else the reader's language (`$bh_404_lang`).
+- **The prerender still writes one file per language under `/<lang>/`**: those are the addresses
+  search engines index (canonical, hreflang, sitemap), and `x-default` is the bare address.
+- Internal links are bare paths (`entry.path`, `/docs`, `tagPath(tag)`); `entry.route` (with the
+  prefix) is only an id and the canonical URL, never a link.
 
 ## Site strings
 

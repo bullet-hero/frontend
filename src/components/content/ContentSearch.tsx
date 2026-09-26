@@ -16,7 +16,6 @@ import { search, type SearchCorpus, type SearchHit } from '@/content/search'
 import { useT } from '@/i18n/useT'
 import type { Lang } from '@/i18n'
 import { cn } from '@/lib/cn'
-import { localePath } from '@/lib/paths'
 
 // The full-text corpus is a separate chunk per language and section, fetched on
 // first focus. Two consequences, both wanted: the initial page never pays for
@@ -36,8 +35,8 @@ function corpusKey(lang: Lang, section: Section): string {
   return `${lang}/${section}`
 }
 
-function hitHref(lang: Lang, hit: SearchHit): string {
-  const page = localePath(lang, hit.entry.path)
+function hitHref(hit: SearchHit): string {
+  const page = hit.entry.path
   return hit.heading ? `${page}#${hit.heading.id}` : page
 }
 
@@ -161,7 +160,7 @@ export function ContentSearch({ section, label, hotkey = false, popup = false }:
       event.preventDefault()
       close()
       input.current?.blur()
-      void navigate(hitHref(lang, hit))
+      void navigate(hitHref(hit))
       return
     }
     if (event.key === 'Escape') {
@@ -194,7 +193,7 @@ export function ContentSearch({ section, label, hotkey = false, popup = false }:
               aria-selected={index === current}
             >
               <Link
-                to={hitHref(lang, hit)}
+                to={hitHref(hit)}
                 tabIndex={-1}
                 onClick={close}
                 onMouseEnter={() => setCursor(index)}

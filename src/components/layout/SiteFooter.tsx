@@ -3,10 +3,9 @@ import { Link } from 'react-router'
 import { Icon } from '@/components/ui/Icon'
 import { useT } from '@/i18n/useT'
 import { COMMUNITY_LINKS } from '@/lib/links'
-import { localePath } from '@/lib/paths'
 
 export function SiteFooter() {
-  const { lang, t } = useT()
+  const { t } = useT()
 
   return (
     <footer className="mt-auto border-t border-bg-3 bg-bg-2">
@@ -14,7 +13,7 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>Bullet Hero</span>
           <Link
-            to={localePath(lang, '/notes/privacy-policy')}
+            to="/notes/privacy-policy"
             className="text-fg-1 transition-colors hover:text-fg-2 hover:underline"
           >
             {t.footer.privacy}

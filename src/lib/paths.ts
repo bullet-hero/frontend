@@ -1,18 +1,15 @@
-import type { Lang } from '@/i18n'
+import { isLang, type Lang } from '@/i18n'
 
-/** Builds a language-prefixed path. Every internal link goes through here. */
-export function localePath(lang: Lang, path = ''): string {
-  const rest = path.replace(/^\/+/, '')
-  return rest ? `/${lang}/${rest}` : `/${lang}`
-}
+// Addresses carry no language: `/docs/editor` is the same link for every
+// reader, and the language comes from their choice (cookie) or the browser.
+// A prefixed address still exists - it is how a link forces a language, and
+// what search engines index per translation - but it never survives in the
+// address bar: `main.tsx` splits it off before the router sees the path.
 
-// A canonical URL always carries the language prefix, so switching language is
-// a rewrite of segment 1 and nothing else — the rest of the path, the query and
-// the hash survive untouched.
-
-/** Rewrites the language segment of a path, keeping the rest of it. */
-export function swapLang(pathname: string, lang: Lang): string {
-  const segments = pathname.split('/').filter(Boolean)
-  segments[0] = lang
-  return `/${segments.join('/')}`
+/** Splits a leading language segment off a path: `/ru/docs` -> `ru` + `/docs`. */
+export function splitLang(pathname: string): { lang: Lang | undefined; path: string } {
+  const match = /^\/([^/]+)(\/.*)?$/.exec(pathname)
+  const head = match?.[1]
+  if (!isLang(head)) return { lang: undefined, path: pathname }
+  return { lang: head, path: match?.[2] || '/' }
 }

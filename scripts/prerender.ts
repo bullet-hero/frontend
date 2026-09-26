@@ -19,6 +19,7 @@ type Lang = string
 
 type PageMeta = {
   path: string
+  bare: string
   lang: Lang
   title: string
   description: string
@@ -41,7 +42,7 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' }
 type ServerModule = {
   /** Every language with a strings file, English first. */
   LANGS: readonly Lang[]
-  render: (path: string, origin: string) => Promise<string>
+  render: (path: string, lang: Lang, origin: string) => Promise<string>
   collectPages: () => PageMeta[]
 }
 
@@ -80,10 +81,9 @@ function head(page: PageMeta): string {
     tags.push(`<link rel="alternate" hreflang="${alt.lang}" href="${ORIGIN}${alt.path}" />`)
   }
 
-  const fallback = page.alternates.find((alt) => alt.lang === 'en') ?? page.alternates[0]
-  if (fallback) {
-    tags.push(`<link rel="alternate" hreflang="x-default" href="${ORIGIN}${fallback.path}" />`)
-  }
+  // x-default is the address that picks a language by itself, which is exactly
+  // what the bare one does.
+  tags.push(`<link rel="alternate" hreflang="x-default" href="${ORIGIN}${page.bare}" />`)
 
   return tags.join('\n    ')
 }
@@ -101,6 +101,9 @@ function sitemap(pages: PageMeta[]): string {
             `    <xhtml:link rel="alternate" hreflang="${alt.lang}" href="${ORIGIN}${alt.path}" />`,
         )
         .join('\n')
+        .concat(
+          `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${ORIGIN}${page.bare}" />`,
+        )
       const lastmod = page.updated ? `\n    <lastmod>${page.updated}</lastmod>` : ''
 
       return `  <url>\n    <loc>${ORIGIN}${page.path}</loc>${lastmod}\n${alternates}\n  </url>`
@@ -135,7 +138,7 @@ async function main() {
 
   for (const page of pages) {
     try {
-      const body = await server.render(page.path, ORIGIN)
+      const body = await server.render(page.bare, page.lang, ORIGIN)
       const html = stripTemplateTitle(template)
         .replace('<html lang="en">', `<html lang="${page.lang}">`)
         .replace('</head>', `  ${head(page)}\n  </head>`)
@@ -148,9 +151,9 @@ async function main() {
     }
   }
 
-  // A 404 per language: nginx serves it for anything under /<lang>/ that has no
-  // prerendered file, so the shell it falls back to must already speak the
-  // right language.
+  // A 404 per language: nginx serves it for any address with no prerendered
+  // file, picked by the address's prefix or else by the reader's language, so
+  // the shell it falls back to must already speak that language.
   for (const lang of server.LANGS) {
     const notFound = pages.find((page) => page.path === `/${lang}`)
     if (!notFound) continue

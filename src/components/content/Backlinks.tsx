@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { SectionHeading } from '@/components/ui/Text'
 import { backlinks, entryByRoute, hasTranslation } from '@/content'
 import { useT } from '@/i18n/useT'
-import { localePath } from '@/lib/paths'
 
 // Computed at build time by inverting the wiki-link graph, so this costs one
 // object lookup at render — no crawling of other pages in the browser.
@@ -30,7 +29,7 @@ export function Backlinks({ route }: { route: string }) {
           return (
             <li key={entry.route}>
               <Link
-                to={localePath(lang, entry.path)}
+                to={entry.path}
                 className="block rounded-small bg-bg-3 px-3 py-2 text-sm transition-colors hover:bg-bg-hovered hover:text-fg-2 focus-visible:bg-bg-hovered focus-visible:outline-none"
               >
                 {entry.title}

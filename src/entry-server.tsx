@@ -6,14 +6,18 @@ import { routes } from '@/app/routes'
 import { allTags, entries, findEntry, hasTranslation, tagPath } from '@/content'
 import { pageTitle } from '@/content/title'
 import { dicts, LANGS, type Lang } from '@/i18n'
+import { LangProvider } from '@/i18n/LangProvider'
 
 export { entries } from '@/content'
 export { LANGS } from '@/i18n'
 
 /** Everything the prerender script needs about one page. */
 export type PageMeta = {
-  /** Path including the language prefix, where the HTML is written. */
+  /** Path including the language prefix: where the HTML is written, and the URL
+      search engines see for this translation. */
   path: string
+  /** The same page without the prefix, the address readers use (`/` for home). */
+  bare: string
   lang: Lang
   title: string
   description: string
@@ -67,6 +71,7 @@ export function collectPages(): PageMeta[] {
 
       pages.push({
         path: full,
+        bare: languageless || '/',
         lang,
         title: pageTitle(lang, languageless),
         description: entry?.excerpt || t.home.tagline,
@@ -82,7 +87,8 @@ export function collectPages(): PageMeta[] {
 }
 
 /**
- * Renders one route to HTML.
+ * Renders one route to HTML in one language. `path` is the bare path the router
+ * knows; the language comes from the provider, as it does in the browser.
  *
  * `prerender`, not `renderToString` or a stream: page bodies are lazily
  * imported chunks, and `prerender` waits for every suspended boundary. Chunk
@@ -90,7 +96,7 @@ export function collectPages(): PageMeta[] {
  * a long page would ship its fallback spinner plus a hidden copy of the prose
  * that only a script swaps in, which is no prerender at all.
  */
-export async function render(path: string, origin: string): Promise<string> {
+export async function render(path: string, lang: Lang, origin: string): Promise<string> {
   const handler = createStaticHandler(routes)
   const request = new Request(`${origin}${path}`)
   const context = await handler.query(request)
@@ -102,7 +108,9 @@ export async function render(path: string, origin: string): Promise<string> {
   const router = createStaticRouter(routes, context)
   const { prelude } = await prerender(
     <StrictMode>
-      <StaticRouterProvider router={router} context={context} />
+      <LangProvider initial={lang}>
+        <StaticRouterProvider router={router} context={context} />
+      </LangProvider>
     </StrictMode>,
     { progressiveChunkSize: Number.POSITIVE_INFINITY },
   )

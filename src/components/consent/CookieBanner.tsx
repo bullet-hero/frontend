@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/i18n/useT'
 import { consentStore, setConsent } from '@/lib/cookies'
-import { localePath } from '@/lib/paths'
 
 // Rendered as nothing until the effect has run. The page is prerendered to
 // static HTML, so anything decided from document.cookie during render would be
@@ -12,7 +11,7 @@ import { localePath } from '@/lib/paths'
 
 /** Bottom plate asking for cookie consent. Absent once a choice is recorded. */
 export function CookieBanner() {
-  const { lang, t } = useT()
+  const { t } = useT()
   const consent = useSyncExternalStore(
     consentStore.subscribe,
     consentStore.getSnapshot,
@@ -30,10 +29,7 @@ export function CookieBanner() {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
         <p className="flex-1 text-sm">
           {t.consent.text}{' '}
-          <Link
-            to={localePath(lang, 'notes/cookie-policy')}
-            className="text-link transition-colors hover:underline"
-          >
+          <Link to="/notes/cookie-policy" className="text-link transition-colors hover:underline">
             {t.consent.policy}
           </Link>
         </p>

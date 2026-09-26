@@ -1,12 +1,11 @@
 import { Link } from 'react-router'
 
 import { useT } from '@/i18n/useT'
-import { localePath } from '@/lib/paths'
 import { LangSwitch } from './LangSwitch'
 import { SiteNav } from './SiteNav'
 
 export function SiteHeader() {
-  const { lang, t } = useT()
+  const { t } = useT()
 
   return (
     <header className="border-b border-bg-3 bg-bg-2">
@@ -18,7 +17,7 @@ export function SiteHeader() {
       </a>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
         <Link
-          to={localePath(lang)}
+          to="/"
           className="text-xl font-bold text-fg-3 transition-colors hover:text-fg-2 focus-visible:outline-none"
         >
           Bullet Hero

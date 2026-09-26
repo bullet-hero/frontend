@@ -2,16 +2,15 @@ import { NavLink } from 'react-router'
 
 import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
-import { localePath } from '@/lib/paths'
 
 export function SiteNav({ className }: { className?: string }) {
-  const { lang, t } = useT()
+  const { t } = useT()
 
   const items = [
-    { to: localePath(lang), label: t.nav.home, end: true },
-    { to: localePath(lang, 'docs'), label: t.nav.docs, end: false },
-    { to: localePath(lang, 'notes'), label: t.nav.notes, end: false },
-    { to: localePath(lang, 'download'), label: t.nav.download, end: false, accent: true },
+    { to: '/', label: t.nav.home, end: true },
+    { to: '/docs', label: t.nav.docs, end: false },
+    { to: '/notes', label: t.nav.notes, end: false },
+    { to: '/download', label: t.nav.download, end: false, accent: true },
   ]
 
   return (

@@ -6,7 +6,6 @@ import type { ContentEntry } from '@/content'
 import { docsEntryAt, docsTree, folderLabel, itemsOf, type TreeFolder } from '@/content/docsTree'
 import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
-import { localePath } from '@/lib/paths'
 import { ContentSearch } from './ContentSearch'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -19,7 +18,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 function TreeLink({ entry }: { entry: ContentEntry }) {
   return (
-    <NavLink to={localePath(entry.lang, entry.path)} end className={linkClass}>
+    <NavLink to={entry.path} end className={linkClass}>
       {entry.title}
     </NavLink>
   )
@@ -78,10 +77,9 @@ function subscribePins(listener: () => void) {
 }
 
 function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }) {
-  const { lang } = useT()
   const { pathname } = useLocation()
   const pinned = useSyncExternalStore(subscribePins, readPins, () => NO_PINS).has(folder.path)
-  const base = localePath(lang, folder.path)
+  const base = folder.path
   const inside = pathname === base || pathname.startsWith(`${base}/`)
   const open = inside || pinned
   const label = folderLabel(folder)
@@ -109,7 +107,7 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
         />
         {folder.index ? (
           <NavLink
-            to={localePath(folder.index.lang, folder.index.path)}
+            to={folder.index.path}
             end
             className={({ isActive }) => cn('flex-1', isActive && 'text-accent')}
           >

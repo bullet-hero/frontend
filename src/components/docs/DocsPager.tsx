@@ -5,15 +5,14 @@ import type { ContentEntry } from '@/content'
 import { docsNeighbours } from '@/content/docsTree'
 import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
-import { localePath } from '@/lib/paths'
 
 function PagerLink({ entry, direction }: { entry: ContentEntry; direction: 'prev' | 'next' }) {
-  const { lang, t } = useT()
+  const { t } = useT()
   const next = direction === 'next'
 
   return (
     <Link
-      to={localePath(lang, entry.path)}
+      to={entry.path}
       rel={direction}
       className={cn(
         'flex flex-col gap-1 rounded-control border-2 border-bg-2 bg-bg-2 px-4 py-3 transition-colors hover:border-btn-bg-hovered hover:bg-bg-hovered focus-visible:border-btn-bg-focused focus-visible:outline-none',

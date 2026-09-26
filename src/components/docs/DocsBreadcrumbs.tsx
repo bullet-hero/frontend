@@ -4,7 +4,6 @@ import { Icon } from '@/components/ui/Icon'
 import type { ContentEntry } from '@/content'
 import { docsAncestors, folderLabel } from '@/content/docsTree'
 import { useT } from '@/i18n/useT'
-import { localePath } from '@/lib/paths'
 
 const crumbLink =
   'rounded-small transition-colors hover:text-fg-2 hover:underline focus-visible:text-fg-2 focus-visible:underline focus-visible:outline-none'
@@ -24,7 +23,7 @@ export function DocsBreadcrumbs({ entry }: { entry: ContentEntry }) {
     <nav aria-label={t.docsNav.breadcrumbs} className="mb-4 text-sm">
       <ol className="flex flex-wrap items-center gap-1 text-fg-1">
         <li>
-          <Link to={localePath(lang, '/docs')} className={crumbLink}>
+          <Link to="/docs" className={crumbLink}>
             {t.docs.title}
           </Link>
         </li>
@@ -32,7 +31,7 @@ export function DocsBreadcrumbs({ entry }: { entry: ContentEntry }) {
           <li key={folder.path} className="flex min-w-0 items-center gap-1">
             <Separator />
             {folder.index ? (
-              <Link to={localePath(lang, folder.index.path)} className={crumbLink}>
+              <Link to={folder.index.path} className={crumbLink}>
                 {folderLabel(folder)}
               </Link>
             ) : (
