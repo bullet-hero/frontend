@@ -16,9 +16,14 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
   SITE_ORIGIN: https://bullethero.space
 
+# One deploy at a time, and a running one is never cancelled. A code push and
+# the docs dispatch it usually comes with land seconds apart; cancelling would
+# kill the first run midway (possibly mid-ssh) and mark it failed. Instead the
+# newer run waits, and GitHub keeps only the latest waiting one — which builds
+# the head of both repos anyway, so nothing is lost.
 concurrency:
   group: deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
