@@ -12,7 +12,6 @@ import remarkFlexibleMarkers from 'remark-flexible-markers'
 import wikiLink from '@flowershow/remark-wiki-link'
 import { defineConfig } from 'vite'
 
-import pkg from './package.json' with { type: 'json' }
 import { contentIndex } from './plugins/content-index.ts'
 import { i18n } from './plugins/i18n.ts'
 import { remarkWikiAnchors } from './plugins/remark-wiki-anchors.ts'
@@ -77,8 +76,5 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-  },
-  define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
   },
 })

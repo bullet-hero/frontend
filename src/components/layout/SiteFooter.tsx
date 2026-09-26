@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
+import { SITE_VERSION } from '@/i18n'
 import { useT } from '@/i18n/useT'
 import { COMMUNITY_LINKS } from '@/lib/links'
 
@@ -35,7 +36,7 @@ export function SiteFooter() {
               </li>
             ))}
           </ul>
-          <span className="text-fg-1">{t.footer.version({ version: __APP_VERSION__ })}</span>
+          <span className="text-fg-1">{t.footer.version({ version: SITE_VERSION })}</span>
         </div>
       </div>
     </footer>

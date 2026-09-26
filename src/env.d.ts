@@ -1,8 +1,5 @@
 /// <reference types="vite/client" />
 
-/** Site version, `fv` in the Bullet Hero scheme (game `gv`, SDK `sv`, backend `bv`). */
-declare const __APP_VERSION__: string
-
 declare module '*.md' {
   import type { ComponentType, ReactNode } from 'react'
 
@@ -25,6 +22,8 @@ declare module 'virtual:bh-i18n' {
   /** Codes of the languages that have a strings file, English first. */
   export const LANGS: string[]
   export const DEFAULT_LANG: string
+  /** Site version, `fv` in the Bullet Hero scheme (game `gv`, SDK `sv`, backend `bv`), from `content/frontend/site.yaml`. */
+  export const VERSION: string
   /** Validated, English-backfilled string trees; `src/i18n` compiles them into `Dict`. */
   export const raw: Record<string, unknown>
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_LANG as DEFAULT, LANGS as ALL, raw } from 'virtual:bh-i18n'
+import { DEFAULT_LANG as DEFAULT, LANGS as ALL, raw, VERSION } from 'virtual:bh-i18n'
 
 import type { Dict, Lang } from './dict.generated.ts'
 
@@ -42,6 +42,9 @@ function compile(tree: Tree, locale: string): unknown {
 }
 
 /** Every language with a strings file in `content/frontend/`, English first. */
+/** The site version (`fv`), kept in the docs repo beside the strings. */
+export const SITE_VERSION = VERSION
+
 export const LANGS = ALL as readonly Lang[]
 
 export const DEFAULT_LANG = DEFAULT as Lang

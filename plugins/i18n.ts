@@ -7,6 +7,9 @@ import { parse as parseYaml } from 'yaml'
 export const I18N_DIR = join('content', 'frontend')
 export const DEFAULT_LANG = 'en'
 export const I18N_MODULE = 'virtual:bh-i18n'
+/** Values shared by every language, next to the strings files but not one of them. */
+const SITE_FILE = 'site.yaml'
+const VERSION = /^\d+\.\d+\.\d+$/
 const TYPES_FILE = join('src', 'i18n', 'dict.generated.ts')
 const NGINX_FILE = 'nginx.langs.conf'
 
@@ -21,6 +24,8 @@ export type I18nData = {
   langs: string[]
   /** Validated dictionaries; a key missing in a translation already carries the English string. */
   dicts: Record<string, Tree>
+  /** The site version (`fv`), from `site.yaml`. */
+  version: string
   errors: string[]
   warnings: string[]
 }
@@ -34,7 +39,7 @@ export function scanLangs(root: string): string[] {
   const dir = join(root, I18N_DIR)
   if (!existsSync(dir)) return []
   const langs = readdirSync(dir)
-    .filter((name) => name.endsWith('.yaml'))
+    .filter((name) => name.endsWith('.yaml') && name !== SITE_FILE)
     .map((name) => name.slice(0, -'.yaml'.length))
   return langs.sort((a, b) =>
     a === DEFAULT_LANG ? -1 : b === DEFAULT_LANG ? 1 : a.localeCompare(b),
@@ -118,7 +123,19 @@ function merge(
 
 /** Reads and validates every strings file. */
 export function loadI18n(root: string): I18nData {
-  const out: I18nData = { langs: scanLangs(root), dicts: {}, errors: [], warnings: [] }
+  const out: I18nData = {
+    langs: scanLangs(root),
+    dicts: {},
+    version: '0.0.0',
+    errors: [],
+    warnings: [],
+  }
+
+  const sitePath = join(root, I18N_DIR, SITE_FILE)
+  const site: unknown = existsSync(sitePath) ? parseYaml(readFileSync(sitePath, 'utf8')) : undefined
+  const version = isTree(site) ? site.version : undefined
+  if (typeof version === 'string' && VERSION.test(version)) out.version = version
+  else out.errors.push(`${SITE_FILE}: version must be major.minor.revision, like 1.0.0`)
   const parsed: Record<string, Tree> = {}
 
   for (const lang of out.langs) {
@@ -245,10 +262,11 @@ export function i18n(): Plugin {
 
     load(id) {
       if (id !== `\0${I18N_MODULE}`) return null
-      const { langs, dicts } = current()
+      const { langs, dicts, version } = current()
       return [
         `export const LANGS = ${JSON.stringify(langs)}`,
         `export const DEFAULT_LANG = ${JSON.stringify(DEFAULT_LANG)}`,
+        `export const VERSION = ${JSON.stringify(version)}`,
         `export const raw = ${JSON.stringify(dicts)}`,
       ].join('\n')
     },
