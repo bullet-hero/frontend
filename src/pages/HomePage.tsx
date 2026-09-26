@@ -2,6 +2,8 @@ import { Link } from 'react-router'
 
 import logo from '@/assets/logo.png'
 
+import { SectionHeading } from '@/components/ui/Text'
+import { tagLabel, tagPath } from '@/content'
 import { useT } from '@/i18n/useT'
 import { localePath } from '@/lib/paths'
 
@@ -33,14 +35,29 @@ export function HomePage() {
         </div>
       </section>
 
-      <ul className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-3">
-        {Object.entries(t.home.features).map(([key, feature]) => (
-          <li key={key} className="space-y-2 rounded-control border-2 border-bg-3 bg-bg-2 p-4">
-            <h2 className="text-lg font-bold text-fg-3">{feature.title}</h2>
-            <p>{feature.body}</p>
-          </li>
-        ))}
-      </ul>
+      <section className="space-y-4">
+        <SectionHeading>{t.home.rolesTitle}</SectionHeading>
+        <ul className="grid gap-gutter sm:grid-cols-2">
+          {Object.entries(t.home.roles).map(([role, pitch]) => (
+            <li
+              key={role}
+              className="flex flex-col gap-3 rounded-control border-2 border-bg-3 bg-bg-2 p-4"
+            >
+              <span className="self-start rounded-small bg-bg-3 px-2 py-0.5 text-sm text-fg-2">
+                {tagLabel(lang, role)}
+              </span>
+              <h3 className="text-lg font-bold text-fg-3">{pitch.title}</h3>
+              <p className="flex-1">{pitch.body}</p>
+              <Link
+                to={localePath(lang, tagPath(role))}
+                className="self-start text-link underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+              >
+                {t.home.start} →
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 }
