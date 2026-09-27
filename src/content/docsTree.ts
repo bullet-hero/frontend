@@ -71,6 +71,18 @@ function compareNames(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
+// Every docs page carries an `N_` prefix except versioned ones - the changelog's
+// `gv-1-0-1.md`. Those sort after the numbered siblings, newest first, by the
+// numbers in the name rather than as text, so `gv-1-0-10` lands above `gv-1-0-9`
+// and a new version never needs a file renamed.
+
+/** Highest version first: `gv-1-1-0` > `gv-1-0-10` > `gv-1-0-9`. */
+function compareVersions(a: string, b: string): number {
+  return b.localeCompare(a, 'en', { numeric: true })
+}
+
+const UNPREFIXED = Number.MAX_SAFE_INTEGER
+
 /** A folder's direct children in sidebar order. */
 export function itemsOf(folder: TreeFolder): TreeItem[] {
   const items: (TreeItem & { order: number; name: string })[] = [
@@ -87,7 +99,11 @@ export function itemsOf(folder: TreeFolder): TreeItem[] {
       name: child.key,
     })),
   ]
-  return items.sort((a, b) => a.order - b.order || compareNames(a.name, b.name))
+  return items.sort(
+    (a, b) =>
+      a.order - b.order ||
+      (a.order === UNPREFIXED ? compareVersions(a.name, b.name) : compareNames(a.name, b.name)),
+  )
 }
 
 /** Every page in reading order: a folder's index first, then its children. */

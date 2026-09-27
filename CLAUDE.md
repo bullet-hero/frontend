@@ -167,7 +167,9 @@ local checkout builds, so an unpushed pointer never breaks CI. Clone with
 - **Docs are ordered by an `N_` name prefix** on every file and folder (`2_editor/4_craft/3_difficulty-curve.md`);
   `index.md` has none and takes its folder's position. The prefix never reaches a URL
   (`/docs/editor/craft/difficulty-curve`, `src/content/prefix.ts`). Wiki-links use the full file name
-  (`[[3_difficulty-curve]]`). Notes are not prefixed — they sort by date.
+  (`[[3_difficulty-curve]]`). Notes are not prefixed — they sort by date. The one unprefixed docs
+  folder content is the changelog (`docs/7_changelog/gv-1-0-1.md`): unprefixed pages sort after the
+  numbered ones, highest version first by the numbers in the name (`docsTree.ts`).
 - The docs sidebar nests by folder; a folder is labelled by the `title` of its own `index.md`
   (so it translates), falling back to the humanized folder name.
 - `[[wiki-links]]` resolve to a **language-less** path (`/notes/cookie-policy`); the reader's language is
