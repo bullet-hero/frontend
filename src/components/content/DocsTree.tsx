@@ -1,9 +1,17 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useRef, useSyncExternalStore } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
 import type { ContentEntry } from '@/content'
-import { docsEntryAt, docsTree, folderLabel, itemsOf, type TreeFolder } from '@/content/docsTree'
+import {
+  docsEntryAt,
+  docsTree,
+  folderLabel,
+  itemsOf,
+  orderOf,
+  SIDEBAR_BREAK,
+  type TreeFolder,
+} from '@/content/docsTree'
 import { useT } from '@/i18n/useT'
 import { cn } from '@/lib/cn'
 import { ContentSearch } from './ContentSearch'
@@ -25,13 +33,19 @@ function TreeLink({ entry }: { entry: ContentEntry }) {
 }
 
 function TreeItems({ folder, depth }: { folder: TreeFolder; depth: number }) {
-  return itemsOf(folder).map((item) =>
-    item.kind === 'page' ? (
-      <TreeLink key={item.entry.route} entry={item.entry} />
-    ) : (
-      <TreeFolderNode key={item.folder.key} folder={item.folder} depth={depth} />
-    ),
-  )
+  const items = itemsOf(folder)
+  const breakAt = depth === 0 ? items.findIndex((item) => orderOf(item) >= SIDEBAR_BREAK) : -1
+
+  return items.map((item, index) => (
+    <Fragment key={item.kind === 'page' ? item.entry.route : item.folder.key}>
+      {index === breakAt && index > 0 && <hr className="my-2 border-bg-3" />}
+      {item.kind === 'page' ? (
+        <TreeLink entry={item.entry} />
+      ) : (
+        <TreeFolderNode folder={item.folder} depth={depth} />
+      )}
+    </Fragment>
+  ))
 }
 
 // A folder starts closed unless the reader is inside it, so the sidebar of a
@@ -83,6 +97,7 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
   const inside = pathname === base || pathname.startsWith(`${base}/`)
   const open = inside || pinned
   const label = folderLabel(folder)
+  const current = folder.index?.path === pathname
 
   return (
     <details
@@ -97,8 +112,9 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
     >
       <summary
         className={cn(
-          'flex cursor-pointer list-none items-center gap-1 rounded-small px-1 py-1 text-sm transition-colors hover:bg-bg-hovered',
+          'flex cursor-pointer list-none items-center gap-1 rounded-small px-1 py-1 text-sm transition-colors',
           depth === 0 ? 'font-bold text-fg-3' : 'text-fg-2',
+          current ? 'bg-bg-checked text-fg-3' : 'hover:bg-bg-hovered',
         )}
       >
         <Icon
@@ -106,11 +122,7 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
           className="size-4 transition-transform group-open/folder:rotate-90"
         />
         {folder.index ? (
-          <NavLink
-            to={folder.index.path}
-            end
-            className={({ isActive }) => cn('flex-1', isActive && 'text-accent')}
-          >
+          <NavLink to={folder.index.path} end className="flex-1">
             {label}
           </NavLink>
         ) : (
