@@ -36,12 +36,11 @@ type PageMeta = {
  */
 const OG_IMAGE = `/og.png?v=${createHash('sha256').update(readFileSync('public/og.png')).digest('hex').slice(0, 8)}`
 
-/** Open Graph wants a territory, not a bare language. */
-const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' }
-
 type ServerModule = {
   /** Every language with a strings file, English first. */
   LANGS: readonly Lang[]
+  /** BCP 47 locale of each language, from its strings file (`zh-CN`). */
+  LOCALES: Readonly<Record<Lang, string>>
   render: (path: string, lang: Lang, origin: string) => Promise<string>
   collectPages: () => PageMeta[]
 }
@@ -54,7 +53,12 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-function head(page: PageMeta): string {
+/** Open Graph wants a territory with an underscore, `zh_CN`, not `zh-CN`. */
+function ogLocale(locales: ServerModule['LOCALES'], lang: Lang): string {
+  return locales[lang].replace('-', '_')
+}
+
+function head(page: PageMeta, locales: ServerModule['LOCALES']): string {
   const url = `${ORIGIN}${page.canonical}`
   const title = escapeHtml(page.title)
   const description = escapeHtml(page.description)
@@ -68,13 +72,13 @@ function head(page: PageMeta): string {
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${ORIGIN}${OG_IMAGE}" />`,
-    `<meta property="og:locale" content="${OG_LOCALES[page.lang]}" />`,
+    `<meta property="og:locale" content="${ogLocale(locales, page.lang)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ]
 
   for (const alt of page.alternates) {
     if (alt.lang !== page.lang)
-      tags.push(`<meta property="og:locale:alternate" content="${OG_LOCALES[alt.lang]}" />`)
+      tags.push(`<meta property="og:locale:alternate" content="${ogLocale(locales, alt.lang)}" />`)
   }
 
   for (const alt of page.alternates) {
@@ -141,7 +145,7 @@ async function main() {
       const body = await server.render(page.bare, page.lang, ORIGIN)
       const html = stripTemplateTitle(template)
         .replace('<html lang="en">', `<html lang="${page.lang}">`)
-        .replace('</head>', `  ${head(page)}\n  </head>`)
+        .replace('</head>', `  ${head(page, server.LOCALES)}\n  </head>`)
         .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
 
       write(join(DIST, page.path, 'index.html'), html)

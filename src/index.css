@@ -20,9 +20,16 @@
 
 @theme {
   /* One family. The game UI is monospace everywhere; --font-sans aliases to the
-     same face so a stray default cannot break the look. */
-  --font-sans: 'JetBrains Mono', ui-monospace, monospace;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+     same face so a stray default cannot break the look. JetBrains Mono has no
+     Han glyphs: the browser falls back per character, so Chinese is drawn by the
+     first system CJK sans in the list while Latin stays in JetBrains Mono.
+     Without them it lands on the generic monospace (SimSun on Windows). */
+  --font-sans:
+    'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC',
+    ui-monospace, monospace;
+  --font-mono:
+    'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC',
+    ui-monospace, monospace;
 
   /* The game animates everything at exactly 0.15s. Overriding Tailwind's own
      default makes every transition-* utility match without naming a duration. */
@@ -97,6 +104,11 @@
     color: var(--color-fg-1);
     font-family: var(--font-mono);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* No line may start with a closing mark or end with an opening one. */
+  :lang(zh) {
+    line-break: strict;
   }
 
   ::-webkit-scrollbar {
@@ -233,6 +245,11 @@
     padding-left: 1rem;
     color: var(--color-fg-1);
     font-style: italic;
+  }
+
+  /* Han has no italic: the browser would slant the glyphs synthetically. */
+  .markdown:lang(zh) blockquote:not(.callout) {
+    font-style: normal;
   }
 
   .markdown hr {

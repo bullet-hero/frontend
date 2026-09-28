@@ -11,6 +11,9 @@ import { LangProvider } from '@/i18n/LangProvider'
 export { entries } from '@/content'
 export { LANGS } from '@/i18n'
 
+/** BCP 47 locale of each language, for the Open Graph tags the prerender writes. */
+export const LOCALES = Object.fromEntries(LANGS.map((lang) => [lang, dicts[lang].meta.locale]))
+
 /** Everything the prerender script needs about one page. */
 export type PageMeta = {
   /** Path including the language prefix: where the HTML is written, and the URL

@@ -1,3 +1,4 @@
+import { compareTitles } from './index'
 import type { ContentEntry, Heading } from './types'
 
 export type SearchCorpus = { route: string; text: string }[]
@@ -16,6 +17,7 @@ export type SearchHit = {
 
 export function fold(value: string): string {
   return value
+    .normalize('NFKC')
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -179,6 +181,6 @@ export function search(entries: ContentEntry[], corpus: SearchCorpus, query: str
     (a, b) =>
       b.score - a.score ||
       b.entry.date.localeCompare(a.entry.date) ||
-      a.entry.title.localeCompare(b.entry.title),
+      compareTitles(a.entry, b.entry),
   )
 }

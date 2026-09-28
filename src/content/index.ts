@@ -1,6 +1,6 @@
 import { backlinks, entries } from 'virtual:bh-content'
 
-import type { Lang } from '@/i18n'
+import { dicts, type Lang } from '@/i18n'
 import type { ContentEntry, Section } from './types'
 
 export type { ContentEntry, Heading, Section } from './types'
@@ -53,8 +53,17 @@ export function sortByDate(list: ContentEntry[]): ContentEntry[] {
   return [...list].sort((a, b) => b.date.localeCompare(a.date))
 }
 
+/**
+ * Titles compare in the page's own locale, never the runtime's default: the
+ * prerender (Node) and the reader's browser must agree on the order of Chinese
+ * titles, or hydration mismatches.
+ */
+export function compareTitles(a: ContentEntry, b: ContentEntry): number {
+  return a.title.localeCompare(b.title, dicts[a.lang].meta.locale)
+}
+
 export function sortByOrder(list: ContentEntry[]): ContentEntry[] {
-  return [...list].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title))
+  return [...list].sort((a, b) => a.order - b.order || compareTitles(a, b))
 }
 
 // Tags: the code in frontmatter never changes (`level_author`), everything the
