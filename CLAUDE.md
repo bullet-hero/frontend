@@ -162,8 +162,9 @@ local checkout builds, so an unpushed pointer never breaks CI. Clone with
   description. Every chip (`TagChip`) shows that label (reader's language → en → humanized code) and
   links to `/tags/<code>` — the tag page plus every doc/note carrying it. `tags` is a scanned
   section but never listed or searched; `[[player]]` links to a tag page like any other file.
-- Frontmatter is `title` and `date` (`YYYY-MM-DD`, set at creation, editable), optionally `tags`.
-  Nothing else is read. In docs, `tags` name the audiences a page is for and are shown on the page.
+- Frontmatter is `title` and `date` (`YYYY-MM-DD`, the day of the page's last update, not its creation —
+  any edit moves it), optionally `tags`. Nothing else is read. In docs, `tags` name the audiences a page
+  is for and are shown on the page.
 - **Docs are ordered by an `N_` name prefix** on every file and folder (`2_editor/4_craft/3_difficulty-curve.md`);
   `index.md` has none and takes its folder's position. The prefix never reaches a URL
   (`/docs/editor/craft/difficulty-curve`, `src/content/prefix.ts`). Wiki-links use the full file name

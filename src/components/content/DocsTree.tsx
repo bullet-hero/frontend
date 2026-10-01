@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { NavLink, useLocation } from 'react-router'
 
 import { Icon } from '@/components/ui/Icon'
@@ -8,8 +8,6 @@ import {
   docsTree,
   folderLabel,
   itemsOf,
-  orderOf,
-  SIDEBAR_BREAK,
   type TreeFolder,
 } from '@/content/docsTree'
 import { useT } from '@/i18n/useT'
@@ -33,19 +31,13 @@ function TreeLink({ entry }: { entry: ContentEntry }) {
 }
 
 function TreeItems({ folder, depth }: { folder: TreeFolder; depth: number }) {
-  const items = itemsOf(folder)
-  const breakAt = depth === 0 ? items.findIndex((item) => orderOf(item) >= SIDEBAR_BREAK) : -1
-
-  return items.map((item, index) => (
-    <Fragment key={item.kind === 'page' ? item.entry.route : item.folder.key}>
-      {index === breakAt && index > 0 && <hr className="my-2 border-bg-3" />}
-      {item.kind === 'page' ? (
-        <TreeLink entry={item.entry} />
-      ) : (
-        <TreeFolderNode folder={item.folder} depth={depth} />
-      )}
-    </Fragment>
-  ))
+  return itemsOf(folder).map((item) =>
+    item.kind === 'page' ? (
+      <TreeLink key={item.entry.route} entry={item.entry} />
+    ) : (
+      <TreeFolderNode key={item.folder.key} folder={item.folder} depth={depth} />
+    ),
+  )
 }
 
 // A folder starts closed unless the reader is inside it, so the sidebar of a

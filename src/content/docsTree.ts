@@ -83,17 +83,6 @@ function compareVersions(a: string, b: string): number {
 
 const UNPREFIXED = Number.MAX_SAFE_INTEGER
 
-/**
- * Root position where the product's sections end and the pages about the project
- * begin (`5_faq`, `6_community`, `7_changelog`): the sidebar draws a rule above it.
- */
-export const SIDEBAR_BREAK = 5
-
-/** Position of a tree item, as its `N_` prefix gives it. */
-export function orderOf(item: TreeItem): number {
-  return item.kind === 'page' ? item.entry.order : item.folder.order
-}
-
 /** A folder's direct children in sidebar order. */
 export function itemsOf(folder: TreeFolder): TreeItem[] {
   const items: (TreeItem & { order: number; name: string })[] = [
