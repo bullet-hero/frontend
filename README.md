@@ -44,6 +44,25 @@ date: 2026-09-17
 with no Russian translation falls back to English and says so. Unresolved links are reported as a
 build warning.
 
+### Values and UI labels
+
+A number or an interface label that several pages show is written once and referenced:
+
+- `{{v:avatar.dash-time}}` — a value from `content/values.yaml` (flat dotted keys, no language). A
+  quoted value is a string and is inserted as is; an unquoted one must be a number and is formatted
+  for the page's language: its decimal mark, no grouping below 10 000, as many decimals as written
+  (`0.15` → `0,15` on a Russian page).
+- `{{ui:settings_title}}` — the game's label from `content/game/<lang>.yaml` in the page's own
+  language, as plain text: rich-text tags removed, line breaks collapsed to a space.
+- `\{{` — a literal `{{`, never substituted.
+
+Placeholders are filled in before markdown is parsed, so they work in prose, headings, tables, links,
+callouts, inline code, code blocks and the frontmatter `title`. An unknown key fails the build with
+the page, line and key. Obsidian shows the raw placeholder.
+
+The values and the labels belong to the docs repo; this repo only substitutes them
+(`plugins/values.ts`, tests in `plugins/values.test.ts`, run with `pnpm test`).
+
 ## Build and deploy
 
 ```bash

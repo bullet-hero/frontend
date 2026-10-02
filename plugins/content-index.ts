@@ -14,7 +14,9 @@ import { parse as parseYaml } from 'yaml'
 
 import type { ContentEntry, ContentIndexData, Heading } from '../src/content/types.ts'
 import { scanAssets, scanContent, wikiLinkConfig, type ScannedFile } from './content-scan.ts'
+import { scanLangs } from './i18n.ts'
 import { remarkWikiAnchors } from './remark-wiki-anchors.ts'
+import { loadValueSource, substitute } from './values.ts'
 
 export type { ContentEntry, Heading }
 
@@ -144,6 +146,12 @@ export function contentIndex(): Plugin {
   let fileList = ''
   let isBuild = false
 
+  /** A page's source with its `{{v:...}}` / `{{ui:...}}` placeholders filled in, as the renderer sees it. */
+  function readPage(relPath: string, lang: string): string {
+    const raw = readFileSync(join(root, 'content', relPath), 'utf8')
+    return substitute(raw, `content/${relPath}`, lang, loadValueSource(root, scanLangs(root)))
+  }
+
   // Anchors must be byte-identical to the ones rehype-slug writes on the
   // rendered headings, so the index computes them with the very same slugger
   // rather than with a lookalike regex.
@@ -152,7 +160,7 @@ export function contentIndex(): Plugin {
     processor: MarkdownProcessor,
     history: Map<string, string>,
   ): ContentEntry {
-    const raw = readFileSync(file.absPath, 'utf8')
+    const raw = readPage(file.relPath, file.lang)
     const { data, body } = readFrontmatter(raw)
     const tree = processor.runSync(processor.parse(raw)) as Root
 
@@ -253,7 +261,7 @@ export function contentIndex(): Plugin {
       .filter((entry) => entry.lang === lang && entry.section === section)
       .map((entry) => ({
         route: entry.route,
-        text: plainText(readFileSync(join(root, 'content', entry.relPath), 'utf8')).toLowerCase(),
+        text: plainText(readPage(entry.relPath, entry.lang)).toLowerCase(),
       }))
   }
 

@@ -13,10 +13,11 @@ import wikiLink from '@flowershow/remark-wiki-link'
 import { defineConfig } from 'vite'
 
 import { contentIndex } from './plugins/content-index.ts'
-import { i18n } from './plugins/i18n.ts'
+import { i18n, scanLangs } from './plugins/i18n.ts'
 import { remarkWikiAnchors } from './plugins/remark-wiki-anchors.ts'
 import { remarkWikiTitles } from './plugins/remark-wiki-titles.ts'
 import { scanAssets, scanContent, wikiLinkConfig } from './plugins/content-scan.ts'
+import { values } from './plugins/values.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 
@@ -29,6 +30,9 @@ const assets = scanAssets(root)
 
 export default defineConfig({
   plugins: [
+    // `{{v:...}}` / `{{ui:...}}` become plain text before MDX parses the page,
+    // so a placeholder works anywhere text does. Must precede the MDX plugin.
+    values(scanLangs(root)),
     {
       enforce: 'pre',
       ...mdx({
