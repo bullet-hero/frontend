@@ -80,4 +80,4 @@ Graph tags and the sitemap.
 ## Versioning
 
 The Bullet Hero complex uses a letter prefix per component: game `gv`, SDK `sv`, site `fv`, backend
-`bv`. The site's version lives in `package.json` and is shown in the footer.
+`bv`. The site's version is `version.fv` in `content/values.yaml` (docs repo) and is shown in the footer.

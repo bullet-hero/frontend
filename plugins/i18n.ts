@@ -3,12 +3,14 @@ import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { parse as parseYaml } from 'yaml'
 
+import { parseValues, VALUES_FILE } from './values.ts'
+
 /** Site strings live in the content repo, one file per language: `content/frontend/<lang>.yaml`. */
 export const I18N_DIR = join('content', 'frontend')
 export const DEFAULT_LANG = 'en'
 export const I18N_MODULE = 'virtual:bh-i18n'
-/** Values shared by every language, next to the strings files but not one of them. */
-const SITE_FILE = 'site.yaml'
+/** The site version's key in `content/values.yaml`, beside `version.gv` and `version.sv`. */
+const VERSION_KEY = 'version.fv'
 const VERSION = /^\d+\.\d+\.\d+$/
 const TYPES_FILE = join('src', 'i18n', 'dict.generated.ts')
 const NGINX_FILE = 'nginx.langs.conf'
@@ -24,7 +26,7 @@ export type I18nData = {
   langs: string[]
   /** Validated dictionaries; a key missing in a translation already carries the English string. */
   dicts: Record<string, Tree>
-  /** The site version (`fv`), from `site.yaml`. */
+  /** The site version (`fv`), `version.fv` in `values.yaml`. */
   version: string
   errors: string[]
   warnings: string[]
@@ -39,7 +41,7 @@ export function scanLangs(root: string): string[] {
   const dir = join(root, I18N_DIR)
   if (!existsSync(dir)) return []
   const langs = readdirSync(dir)
-    .filter((name) => name.endsWith('.yaml') && name !== SITE_FILE)
+    .filter((name) => name.endsWith('.yaml'))
     .map((name) => name.slice(0, -'.yaml'.length))
   return langs.sort((a, b) =>
     a === DEFAULT_LANG ? -1 : b === DEFAULT_LANG ? 1 : a.localeCompare(b),
@@ -131,11 +133,15 @@ export function loadI18n(root: string): I18nData {
     warnings: [],
   }
 
-  const sitePath = join(root, I18N_DIR, SITE_FILE)
-  const site: unknown = existsSync(sitePath) ? parseYaml(readFileSync(sitePath, 'utf8')) : undefined
-  const version = isTree(site) ? site.version : undefined
-  if (typeof version === 'string' && VERSION.test(version)) out.version = version
-  else out.errors.push(`${SITE_FILE}: version must be major.minor.revision, like 1.0.0`)
+  const valuesPath = join(root, 'content', VALUES_FILE)
+  const version = existsSync(valuesPath)
+    ? parseValues(readFileSync(valuesPath, 'utf8'), VALUES_FILE).get(VERSION_KEY)
+    : undefined
+  if (version?.kind === 'string' && VERSION.test(version.value)) out.version = version.value
+  else
+    out.errors.push(
+      `${VALUES_FILE}: ${VERSION_KEY} must be a quoted major.minor.revision, like "1.0.0"`,
+    )
   const parsed: Record<string, Tree> = {}
 
   for (const lang of out.langs) {
@@ -278,7 +284,8 @@ export function i18n(): Plugin {
     configureServer(server) {
       const onChange = (file: string) => {
         const normalized = file.replace(/\\/g, '/')
-        if (!normalized.includes('/content/frontend/') || !normalized.endsWith('.yaml')) return
+        const strings = normalized.includes('/content/frontend/') && normalized.endsWith('.yaml')
+        if (!strings && !normalized.endsWith(`/content/${VALUES_FILE}`)) return
 
         const before = data?.langs.join()
         try {

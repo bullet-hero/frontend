@@ -137,7 +137,7 @@ for an already-installed dependency needs no ask.
   first real fetch (the GitHub release for `/download`, or the `bv` backend).
 - Versioning across the Bullet Hero complex uses a letter prefix: game `gv`, SDK `sv`, site `fv`,
   backend `bv`, each with a classic major.minor.revision. The site's number lives in
-  `content/frontend/site.yaml` (docs repo, beside the strings), is validated by `plugins/i18n.ts` and
+  `content/values.yaml` as `version.fv` (docs repo, beside `version.gv`/`version.sv`), is validated by `plugins/i18n.ts` and
   reaches the footer as `SITE_VERSION` from `@/i18n`. `package.json` carries no version.
 - Keep the SDK's JSON key names as-is when typing level/save data — those keys are a deliberately
   compact format owned by the SDK repo, not something to rename for readability on this side.
