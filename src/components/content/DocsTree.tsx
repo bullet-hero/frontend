@@ -100,7 +100,6 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
         const now = event.currentTarget.open
         if (now !== open) setPinned(folder.path, now)
       }}
-      className="group/folder"
     >
       <summary
         className={cn(
@@ -111,7 +110,7 @@ function TreeFolderNode({ folder, depth }: { folder: TreeFolder; depth: number }
       >
         <Icon
           name="chevron-right"
-          className="size-4 transition-transform group-open/folder:rotate-90"
+          className="size-4 transition-transform [details[open]>summary>&]:rotate-90"
         />
         {folder.index ? (
           <NavLink to={folder.index.path} end className="flex-1">
