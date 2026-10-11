@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { routes } from '@/app/routes'
-import { DEFAULT_LANG, isLang, LANGS, type Lang } from '@/i18n'
+import { DEFAULT_LANG, isLang, matchLang, type Lang } from '@/i18n'
 import { LangProvider } from '@/i18n/LangProvider'
 import { getStoredLang, storeLang } from '@/lib/cookies'
 import { splitLang } from '@/lib/paths'
@@ -51,8 +51,7 @@ function initialLang(root: HTMLElement): Lang {
   if (root.hasChildNodes() && isLang(served)) return served
 
   for (const tag of navigator.languages) {
-    const code = tag.toLowerCase().split('-')[0]
-    const match = LANGS.find((lang) => lang === code)
+    const match = matchLang(tag)
     if (match) return match
   }
   return DEFAULT_LANG

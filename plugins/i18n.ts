@@ -197,19 +197,72 @@ export function typesSource(data: I18nData): string {
   ].join('\n')
 }
 
+/** Language plus its likely script: `zh-TW` and `zh-Hant` are both `zh-Hant`, `zh` is `zh-Hans`. */
+function written(tag: string): string | undefined {
+  try {
+    const { language, script } = new Intl.Locale(tag).maximize()
+    return `${language}-${script}`
+  } catch {
+    return undefined
+  }
+}
+
+const baseOf = (tag: string) => tag.toLowerCase().split('-')[0] ?? tag
+
+const REGIONS = Array.from({ length: 26 * 26 }, (_, i) =>
+  String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26)),
+)
+
+// A language is told apart by its code, not configured: `zh-Hant.yaml` makes the
+// site answer every header tag CLDR writes in Traditional script (zh-TW, zh-HK,
+// zh-MO and the rest), found by maximizing `zh-<region>` for every region code.
+// Same rule as `matchLang` in src/i18n - exact code, then same script, then same
+// language - so nginx and the browser pick the same language for one header.
+
+/** Header tags (lowercase) a language answers, most specific first; a bare base language last. */
+export function headerTags(langs: string[]): { lang: string; tags: string[] }[] {
+  const specific = langs
+    .filter((lang) => lang.includes('-'))
+    .map((lang) => {
+      const base = baseOf(lang)
+      const script = written(lang)
+      const regions =
+        script && script !== written(base)
+          ? REGIONS.filter((region) => written(`${base}-${region}`) === script).map(
+              (region) => `${base}-${region.toLowerCase()}`,
+            )
+          : []
+      const scriptTag = script?.toLowerCase()
+      return {
+        lang,
+        tags: [...new Set([lang.toLowerCase(), ...(scriptTag ? [scriptTag] : []), ...regions])],
+      }
+    })
+  const plain = langs.filter((lang) => !lang.includes('-')).map((lang) => ({ lang, tags: [lang] }))
+  // A language with only a regional or script variant still answers its bare base.
+  const orphans = [...new Set(specific.map(({ lang }) => baseOf(lang)))]
+    .filter((base) => !langs.includes(base))
+    .map((base) => ({ lang: specific.find(({ lang }) => baseOf(lang) === base)!.lang, tags: [base] }))
+  return [...specific, ...plain, ...orphans]
+}
+
 /** nginx `map` blocks that resolve an unprefixed URL to a language, one arm per language. */
 export function nginxSource(data: I18nData): string {
-  const others = data.langs.filter((lang) => lang !== DEFAULT_LANG)
+  const arms = headerTags(data.langs)
+  const alt = (tags: string[]) => (tags.length === 1 ? tags[0] : `(${tags.join('|')})`)
   return [
     `# Generated from ${I18N_DIR.replace(/\\/g, '/')}/*.yaml by scripts/i18n.ts. Do not edit.`,
     '# The cookie the reader chose wins, otherwise Accept-Language, otherwise English.',
     '# Regex arms are tried in order: first the language the header starts with (the',
     "# reader's top choice), and only then one listed anywhere, so `zh-CN,ru;q=0.8` is",
-    '# zh and `en-US,ru;q=0.5` is en.',
+    '# zh and `en-US,ru;q=0.5` is en. Within each group a script or region variant',
+    '# (zh-Hant: zh-TW, zh-HK...) comes before its bare language.',
     'map $http_accept_language $bh_lang_from_header {',
     `    default ${DEFAULT_LANG};`,
-    ...data.langs.map((lang) => `    ~*^\\s*${lang}\\b ${lang};`),
-    ...others.map((lang) => `    ~*(^|,)\\s*${lang}\\b ${lang};`),
+    ...arms.map(({ lang, tags }) => `    ~*^\\s*${alt(tags)}\\b ${lang};`),
+    ...arms
+      .filter(({ lang }) => lang !== DEFAULT_LANG)
+      .map(({ lang, tags }) => `    ~*(^|,)\\s*${alt(tags)}\\b ${lang};`),
     '}',
     '',
     'map $cookie_bh_lang $bh_lang {',

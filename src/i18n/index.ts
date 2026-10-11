@@ -41,16 +41,40 @@ function compile(tree: Tree, locale: string): unknown {
   return walk(tree)
 }
 
-/** Every language with a strings file in `content/frontend/`, English first. */
 /** The site version (`fv`), kept in the docs repo beside the strings. */
 export const SITE_VERSION = VERSION
 
+/** Every language with a strings file in `content/frontend/`, English first. */
 export const LANGS = ALL as readonly Lang[]
 
 export const DEFAULT_LANG = DEFAULT as Lang
 
 export function isLang(value: string | undefined): value is Lang {
   return value !== undefined && (LANGS as readonly string[]).includes(value)
+}
+
+/** Language plus its likely script: `zh-TW` and `zh-Hant` are both `zh-Hant`, `zh` is `zh-Hans`. */
+function written(tag: string): string | undefined {
+  try {
+    const { language, script } = new Intl.Locale(tag).maximize()
+    return `${language}-${script}`
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The site language for one browser tag: the same code, else the same language
+ * in the same script (`zh-TW` -> `zh-Hant`), else the same language at all.
+ */
+export function matchLang(tag: string): Lang | undefined {
+  const exact = LANGS.find((lang) => lang.toLowerCase() === tag.toLowerCase())
+  if (exact) return exact
+  const script = written(tag)
+  const sameScript = script && LANGS.find((lang) => written(lang) === script)
+  if (sameScript) return sameScript
+  const base = tag.toLowerCase().split('-')[0]
+  return LANGS.find((lang) => lang.toLowerCase().split('-')[0] === base)
 }
 
 const tree = raw as Record<Lang, Tree>
