@@ -242,7 +242,10 @@ export function headerTags(langs: string[]): { lang: string; tags: string[] }[] 
   // A language with only a regional or script variant still answers its bare base.
   const orphans = [...new Set(specific.map(({ lang }) => baseOf(lang)))]
     .filter((base) => !langs.includes(base))
-    .map((base) => ({ lang: specific.find(({ lang }) => baseOf(lang) === base)!.lang, tags: [base] }))
+    .map((base) => ({
+      lang: specific.find(({ lang }) => baseOf(lang) === base)!.lang,
+      tags: [base],
+    }))
   return [...specific, ...plain, ...orphans]
 }
 
