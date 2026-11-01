@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides universal guidance to coding agents working in this repository.
 
 ## Project overview
 
@@ -48,14 +48,15 @@ pnpm dev              # dev server with HMR
 pnpm build            # typecheck -> client build -> SSR build -> prerender -> precompress
 pnpm build:client     # typecheck + client bundle only, skips the prerender chain
 pnpm lint             # eslint .
+pnpm test             # Node.js test runner for plugins/*.test.ts
 pnpm format           # prettier --write .
 pnpm format:check     # prettier --check .
 pnpm preview          # serve the built dist/
 pnpm clean            # remove dist/ and node_modules/.tmp
 ```
 
-There is no test runner installed yet. If tests are needed, ask before adding one — the choice of
-framework is the author's.
+Tests use the built-in Node.js test runner. Ask before adding a test framework — the choice is
+the author's.
 
 `pnpm build` typechecks the whole project via the composite `tsconfig.json` → `tsconfig.app.json`
 (`src/`) + `tsconfig.node.json` (config files). A type error fails the build; `tsc -b` alone is the
@@ -73,8 +74,8 @@ whenever the change can live there.
 **Never commit. Only the author commits.**
 
 If the author ever asks for a commit explicitly, its message carries **no trailers at all** — no
-`Co-Authored-By:`, no "Generated with Claude Code". The author is the sole author of every commit in
-this repo.
+`Co-Authored-By:` or generated-by attribution. The author is the sole author of every commit in this
+repo.
 
 ### 3. Only English in the repo, only Russian in conversation
 
@@ -143,6 +144,12 @@ for an already-installed dependency needs no ask.
   compact format owned by the SDK repo, not something to rename for readability on this side.
 
 ## Content
+
+Before editing `content/`, read [its agent instructions](content/AGENTS.md), including its `Future`
+section for preserved project feedback. For reader-facing text, load
+`content/.agents/skills/bullet-hero-text-style/SKILL.md`; for translation checks, load
+`content/.agents/skills/compare-translations/SKILL.md`. Load the relevant skills explicitly when
+working from this frontend root; nested skill discovery depends on the agent and working directory.
 
 `content/<lang>/{docs,notes,tags}/**.md` plus standalone pages like `content/<lang>/download.md`. The
 folder is a valid Obsidian vault: open `content/` as the vault root and links resolve the same way
@@ -240,8 +247,8 @@ maps into `(count) => string` via `Intl.PluralRules` with the file's `meta.local
 
 ## Verification
 
-There is no test suite, so verification is `pnpm lint` + `pnpm build` (the build is the typecheck) —
-run both after a change and report the actual output.
+Verification is `pnpm test` + `pnpm lint` + `pnpm build` (the build is the typecheck) — run all three
+after a change and report the actual output.
 
 **Do not check the dev server through a browser-automation extension.** A Chrome tab under such an
 extension does not execute Vite's dev ESM graph: modules return 200, no error is raised, and the page

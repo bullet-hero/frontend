@@ -2,7 +2,8 @@ node_modules
 dist
 .git
 .github
-.claude
+.agents
+.codex
 .idea
 .vscode
 *.log
