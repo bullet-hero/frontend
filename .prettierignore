@@ -8,6 +8,7 @@ content
 # The author's own document. Prettier rewrites its emphasis markers and table
 # alignment, which is churn with no upside.
 CLAUDE.md
+AGENTS.md
 
 # Generated from content/frontend/*.yaml.
 src/i18n/dict.generated.ts
