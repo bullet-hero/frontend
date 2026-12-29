@@ -1,7 +1,7 @@
 # Lives on the server at /srv/bullethero/compose.yaml. Copied there by hand —
 # it is server state, and the deploy job never rewrites it.
 #
-# SITE_TAG is the git sha of the commit that built the image, passed by the
+# SITE_TAG is the unique image tag passed by the
 # deploy job; `latest` is only the fallback for a manual first start.
 services:
   site:

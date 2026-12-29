@@ -14,7 +14,7 @@ on:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
-  SITE_ORIGIN: https://bullethero.space
+  SITE_ORIGIN: https://bullethero.vertoker.net
 
 # One deploy at a time, and a running one is never cancelled. A code push and
 # the docs dispatch it usually comes with land seconds apart; cancelling would
@@ -48,7 +48,14 @@ jobs:
         run: |
           set -euo pipefail
           git submodule update --init --remote content
-          echo "content: $(git -C content log -1 --format='%h %cs %s')"
+          docs_sha=$(git -C content rev-parse HEAD)
+          echo "frontend: $GITHUB_SHA"
+          echo "content: $docs_sha"
+          # The same frontend commit can ship several versions of the docs.
+          # The server accepts a 40-character lowercase hexadecimal image tag.
+          tag=$(printf '%s\n' "$GITHUB_SHA" "$docs_sha" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" | sha256sum | cut -c1-40)
+          echo "SITE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "image tag: $tag"
 
       # The image build has neither git nor .git (see .dockerignore), so the
       # content history is exported here and read by plugins/content-index.ts in
@@ -90,7 +97,7 @@ jobs:
           push: true
           build-args: SITE_ORIGIN=${{ env.SITE_ORIGIN }}
           tags: |
-            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:${{ env.SITE_TAG }}
             ${{ env.IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -104,9 +111,9 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          SITE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
+          : "${SITE_TAG:?image tag is not set}"
           : "${DEPLOY_HOST:?secret DEPLOY_HOST is not set}"
           : "${DEPLOY_USER:?secret DEPLOY_USER is not set}"
           : "${DEPLOY_KEY:?secret DEPLOY_KEY is not set}"

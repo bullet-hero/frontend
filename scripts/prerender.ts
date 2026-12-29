@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 // The canonical origin only affects absolute URLs in the head (og:url, the
 // canonical link, the sitemap). Override it per environment rather than
 // hard-coding a domain into the source.
-const ORIGIN = process.env.SITE_ORIGIN ?? 'https://bullet-hero.com'
+const ORIGIN = process.env.SITE_ORIGIN ?? 'https://bullethero.vertoker.net'
 
 const DIST = 'dist'
 const SERVER_ENTRY = join(process.cwd(), DIST, 'server', 'entry-server.js')

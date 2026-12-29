@@ -17,12 +17,11 @@ image belongs to the domain it was built for. Staging would need its own build, 
 
 ## Files
 
-| File                           | Where it belongs                      | Notes                                            |
-| ------------------------------ | ------------------------------------- | ------------------------------------------------ |
-| `compose.yaml`                 | server, `/srv/bullethero/`            | copied by hand; the deploy job never rewrites it |
-| `nginx/bullethero.space`       | server, `/etc/nginx/sites-available/` | apex site plus `www` redirect, TLS included      |
-| `nginx/bullethero.ru`          | server, `/etc/nginx/sites-available/` | both `.ru` names redirect to the `.space` apex   |
-| `.github/workflows/deploy.yml` | this repo                             | build and deploy                                 |
+| File                                                                                          | Where it belongs                      | Notes                                            |
+| --------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| `compose.yaml`                                                                                | server, `/srv/bullethero/`            | copied by hand; the deploy job never rewrites it |
+| [Vertoker nginx templates](https://github.com/vertoker/vertoker.net/tree/master/deploy/nginx) | server, `/etc/nginx/sites-available/` | project subdomains and temporary redirects       |
+| `.github/workflows/deploy.yml`                                                                | this repo                             | build and deploy                                 |
 
 ## Server
 
@@ -31,7 +30,7 @@ image belongs to the domain it was built for. Staging would need its own build, 
   key.
 - **Port.** The container listens on `127.0.0.1:8090` only; nothing reaches it around the host
   nginx. Other sites on the same host take their own loopback ports.
-- **Certificates** are issued with `certbot certonly --nginx` and wired into the vhosts by hand.
+- **Certificates** for the three new addresses use the shared Certbot webroot in the Vertoker server configuration.
   `certbot --nginx` (the installer) is not used for these names: it rewrites server blocks, and a
   certbot-edited leftover is how the old `www` vhost ended up looping `https://bullethero.space/`
   onto itself. Renewal is `certbot.timer`, which renews every certificate in
@@ -60,10 +59,10 @@ secrets, and it removes the token from the picture.
 
 | Secret               | Value                                                                               |
 | -------------------- | ----------------------------------------------------------------------------------- |
-| `DEPLOY_HOST`        | `bullethero.space`                                                                  |
+| `DEPLOY_HOST`        | `vertoker.net`                                                                      |
 | `DEPLOY_USER`        | `deploy`                                                                            |
 | `DEPLOY_KEY`         | private half of an ed25519 key whose public half is in `deploy`'s `authorized_keys` |
-| `DEPLOY_KNOWN_HOSTS` | `bullethero.space <type> <key>` built from the server's `ssh_host_ed25519_key.pub`  |
+| `DEPLOY_KNOWN_HOSTS` | `vertoker.net <type> <key>` built from the server's `ssh_host_ed25519_key.pub`      |
 
 Two different key pairs are involved. `DEPLOY_KEY` proves the job to the server; `DEPLOY_KNOWN_HOSTS`
 proves the server to the job and is what makes the job refuse an impostor host — do not replace it
@@ -92,7 +91,7 @@ removed once done); `journalctl -u ssh -f` on the server while re-running the jo
 
 ## Routine deploy
 
-Push to `master`. The job lints, format-checks, builds, pushes `:<sha>` and `:latest`, then runs
+Push to `master`. The job lints, format-checks, builds, pushes `:<image-tag>` and `:latest`, then runs
 `docker compose up -d --pull always site` on the server. The container is replaced in about a second,
 during which the host nginx answers 502 — acceptable for a static site; a reader who reloads sees the
 new page.
@@ -112,19 +111,18 @@ names stay `bullet-hero-windows.exe`, `bullet-hero-windows.zip` and `bullet-hero
 ## Rollback
 
 ```bash
-cd /srv/bullethero
-SITE_TAG=<previous sha> docker compose up -d site
+sudo /usr/local/sbin/site-deploy bullethero <previous-image-tag>
 ```
 
-Tags are git shas, so the tag _is_ the commit. The GHCR package page lists what is available.
+Find the prior image tag in the Actions log. Each run records the frontend and docs commits and derives a unique 40-character tag from those commits and the run identity.
 
 ## Health checks
 
 ```bash
 docker compose ps                                          # health column reads healthy
-curl -I https://bullethero.space/notes/cookie-policy       # 302 to a language prefix
-curl -I https://bullethero.space/en/does-not-exist         # 404, not 200
-curl -I https://bullethero.ru/                             # 301 to https://bullethero.space/
+curl -I https://bullethero.vertoker.net/notes/cookie-policy # 200, language negotiation
+curl -I https://bullethero.vertoker.net/en/does-not-exist         # 404, not 200
+curl -I https://bullethero.vertoker.ru/                     # 301 to https://bullethero.vertoker.net/ru/
 sudo certbot renew --dry-run                               # every certificate on the host renews
 ```
 
